@@ -91,6 +91,9 @@
       if (inicio === null) inicio = t;
       var avance = Math.min((t - inicio) / duracion, 1);
       // Frena al final para que se sienta natural.
+      // Se vuelve a leer la meta en cada paso: si el número publicado en el panel llega
+      // mientras cuenta, termina en ese número y no en el que trae la página
+      meta = parseInt(el.getAttribute("data-contar"), 10) || meta;
       el.textContent = String(Math.round(meta * (1 - Math.pow(1 - avance, 3))));
       if (avance < 1) window.requestAnimationFrame(paso);
     }
@@ -257,6 +260,70 @@
       if (siguiente) iniciarContador(siguiente);
     })
     .catch(function () { /* Sin datos se quedan los mensajes de «pronto». */ });
+
+  // ---------- Textos del sitio publicados desde el panel (/panel → Textos) ----------
+  // Cada elemento con data-texto="clave" trae en el HTML el texto de respaldo; si en Supabase
+  // hay uno publicado para esa clave, se cambia. Siempre con textContent (nunca HTML).
+  function pintarTexto(el, valor) {
+    var formato = el.getAttribute("data-formato") || "linea";
+    if (formato === "lista") {
+      el.replaceChildren();
+      valor.split("\n").forEach(function (linea) {
+        if (!linea.trim()) return;
+        var li = document.createElement("li");
+        li.textContent = linea.trim();
+        el.appendChild(li);
+      });
+    } else if (formato === "parrafos") {
+      el.replaceChildren();
+      valor.split(/\n\s*\n/).forEach(function (parrafo) {
+        if (!parrafo.trim()) return;
+        var p = document.createElement("p");
+        p.textContent = parrafo.trim();
+        el.appendChild(p);
+      });
+    } else if (formato === "numero") {
+      if (!/^\d{1,6}$/.test(valor)) return;
+      el.setAttribute("data-contar", valor);
+      el.textContent = valor;
+    } else {
+      el.textContent = valor;
+    }
+  }
+
+  function aplicarTextos(filas) {
+    var publicados = {};
+    filas.forEach(function (f) {
+      if (f && typeof f.clave === "string" && typeof f.publicado === "string" && f.publicado.trim()) {
+        publicados[f.clave] = f.publicado;
+      }
+    });
+    document.querySelectorAll("[data-texto]").forEach(function (el) {
+      var valor = publicados[el.getAttribute("data-texto")];
+      if (valor) pintarTexto(el, valor);
+    });
+    // Bloques que solo existen cuando se publican (misión, visión, valores, normas)
+    document.querySelectorAll("[data-texto-bloque]").forEach(function (el) {
+      if (publicados[el.getAttribute("data-texto-bloque")]) el.hidden = false;
+    });
+    // Notas «en revisión»: se quitan cuando ya está publicado todo lo que anuncian
+    document.querySelectorAll("[data-nota-borrador]").forEach(function (el) {
+      var claves = el.getAttribute("data-nota-borrador").split(/\s+/);
+      if (claves.every(function (c) { return publicados[c]; })) el.hidden = true;
+    });
+  }
+
+  if (document.querySelector("[data-texto]")) {
+    var configTextos = window.TYGUAS_CONFIG || {};
+    if (configTextos.supabaseUrl && configTextos.supabaseClavePublica) {
+      fetch(configTextos.supabaseUrl + "/rest/v1/textos?select=clave,publicado&publicado=not.is.null", {
+        headers: { apikey: configTextos.supabaseClavePublica, Authorization: "Bearer " + configTextos.supabaseClavePublica }
+      })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (filas) { if (Array.isArray(filas)) aplicarTextos(filas); })
+        .catch(function () { /* Sin conexión se quedan los textos que trae la página. */ });
+    }
+  }
 
   // ---------- Año del pie de página ----------
   var anio = document.getElementById("anio");

@@ -579,6 +579,98 @@ select 'La salida borrada ya no está y cada cambio quedó en el registro',
               where accion = 'agenda' and detalle->>'titulo' like 'PRUEBA-SALIDA%') >= 5
        then 'OK' else 'FALLA' end, '';
 
+-- ===================================================== Textos del sitio
+-- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
+-- Datos de prueba sobre dos bloques reales (todo se deshace al final).
+select pg_temp.salir();
+update public.textos set publicado = 'PRUEBA-PUBLICADO', borrador = null where clave = 'banda_titulo';
+update public.textos set publicado = null, borrador = 'PRUEBA-BORRADOR' where clave = 'banda_texto';
+
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve un texto publicado', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.textos where clave = 'banda_titulo' and publicado = 'PRUEBA-PUBLICADO';
+select pg_temp.sin_lectura('El visitante NO ve los textos sin publicar',
+  'select count(*) from public.textos where clave = ''banda_texto''');
+select pg_temp.sin_lectura('El visitante NO lee los borradores',
+  'select count(borrador) from public.textos');
+select pg_temp.sin_lectura('El visitante NO ve quién publicó',
+  'select count(publicado_por) from public.textos');
+select pg_temp.sin_escritura('El visitante NO cambia textos directo',
+  'update public.textos set publicado = ''HACKEADO'' where clave = ''banda_titulo''');
+select pg_temp.sin_escritura('El visitante NO guarda borradores',
+  'select public.guardar_texto(''banda_texto'', ''HACKEADO'')');
+select pg_temp.sin_escritura('El visitante NO publica textos',
+  'select public.publicar_texto(''banda_texto'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_lectura('Una persona con sesión sin rol NO ve los textos del panel',
+  'select count(*) from public.textos where clave in (''banda_titulo'', ''banda_texto'')');
+select pg_temp.debe_fallar('Una persona con sesión sin rol NO guarda borradores',
+  'select public.guardar_texto(''banda_texto'', ''HACKEADO'')');
+select pg_temp.debe_fallar('Una persona con sesión sin rol NO publica textos',
+  'select public.publicar_texto(''banda_texto'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
+insert into r (prueba, resultado, detalle)
+select 'El asistente SÍ ve los borradores', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.textos where clave = 'banda_texto' and borrador = 'PRUEBA-BORRADOR';
+select pg_temp.con_permiso('El asistente SÍ guarda un borrador',
+  'select public.guardar_texto(''banda_texto'', ''  PRUEBA asistente  '')');
+select pg_temp.debe_fallar('El asistente NO publica textos',
+  'select public.publicar_texto(''banda_texto'')');
+select pg_temp.debe_fallar('El asistente NO vuelve al texto original',
+  'select public.retirar_texto(''banda_titulo'')');
+select pg_temp.sin_escritura('El asistente NO cambia lo publicado directo',
+  'update public.textos set publicado = ''HACKEADO'' where clave = ''banda_titulo''');
+select pg_temp.debe_fallar('NO se guarda un texto más largo que su máximo',
+  'select public.guardar_texto(''nivel_basico_frase'', repeat(''x'', 151))');
+select pg_temp.debe_fallar('NO se guarda una cifra con letras',
+  'select public.guardar_texto(''cifra_integrantes'', ''25a'')');
+select pg_temp.debe_fallar('NO se guarda un texto de una línea con saltos de línea',
+  'select public.guardar_texto(''banda_titulo'', E''uno\ndos'')');
+select pg_temp.debe_fallar('NO se guarda una lista de más de 15 puntos',
+  'select public.guardar_texto(''nosotros_valores'', repeat(E''valor\n'', 16))');
+select pg_temp.debe_fallar('NO se guarda un texto que no existe',
+  'select public.guardar_texto(''no_existe'', ''hola'')');
+select pg_temp.con_permiso('El asistente SÍ guarda una lista (se quitan las líneas en blanco)',
+  'select public.guardar_texto(''nosotros_valores'', E''PRUEBA uno\n\n\nPRUEBA dos'')');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El borrador quedó limpio y lo publicado no cambió',
+  case when (select borrador from public.textos where clave = 'banda_texto') = 'PRUEBA asistente'
+        and (select publicado from public.textos where clave = 'banda_texto') is null
+        and (select borrador from public.textos where clave = 'nosotros_valores') = E'PRUEBA uno\nPRUEBA dos'
+       then 'OK' else 'FALLA' end, '';
+
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- administrador
+select pg_temp.con_permiso('El administrador SÍ publica un borrador',
+  'select public.publicar_texto(''banda_texto'')');
+select pg_temp.debe_fallar('NO se publica si no hay borrador',
+  'select public.publicar_texto(''banda_texto'')');
+select pg_temp.con_permiso('El administrador SÍ vuelve al texto original',
+  'select public.retirar_texto(''banda_titulo'')');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Lo publicado quedó en el sitio y el texto retirado volvió al original',
+  case when (select publicado from public.textos where clave = 'banda_texto') = 'PRUEBA asistente'
+        and (select borrador from public.textos where clave = 'banda_texto') is null
+        and (select publicado_por from public.textos where clave = 'banda_texto') = '00000000-0000-0000-0000-00000000c0a1'
+        and (select publicado from public.textos where clave = 'banda_titulo') is null
+       then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'Guardar, publicar y retirar quedaron en el registro con quién lo hizo',
+  case when count(*) filter (where detalle->>'operacion' = 'guardar' and usuario_id = '00000000-0000-0000-0000-00000000c0c3') >= 2
+        and count(*) filter (where detalle->>'operacion' = 'publicar' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
+        and count(*) filter (where detalle->>'operacion' = 'retirar' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
+       then 'OK' else 'FALLA' end, count(*) || ' registros'
+from public.registro_cambios
+where accion = 'texto' and detalle->>'clave' in ('banda_texto', 'banda_titulo', 'nosotros_valores');
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;

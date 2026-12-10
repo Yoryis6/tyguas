@@ -435,6 +435,7 @@
     });
     if (nombre === "equipo") cargarEquipo();
     if (nombre === "agenda") cargarAgenda();
+    if (nombre === "textos") cargarTextos();
   }
   pestanas.forEach(function (b) {
     b.addEventListener("click", function () { mostrarPestana(b.getAttribute("data-pestana")); });
@@ -895,6 +896,201 @@
       .then(function () { avisoAgenda("Salida borrada.", true); })
       .catch(manejarError);
   }
+
+  // =================================================== Textos del sitio
+  // Cualquier líder guarda borradores (rpc/guardar_texto); solo administradores publican
+  // (rpc/publicar_texto) o vuelven al texto original (rpc/retirar_texto). La base vuelve a
+  // validar quién llama, el largo y el formato. El texto se muestra siempre con textContent.
+  var textos = [];
+  var textoActual = null;
+  var originales = null; // textos que trae index.html (respaldo), leídos una sola vez
+  var dialogoTexto = $("texto");
+  var formTexto = $("texto-form");
+  var AYUDA_FORMATO = {
+    linea: "Escríbelo en una sola línea.",
+    parrafos: "Deja una línea en blanco entre un párrafo y otro.",
+    lista: "Escribe un punto por línea (máximo 15).",
+    numero: "Solo el número, sin puntos ni letras."
+  };
+
+  // Lee de la página de inicio el texto que se ve hoy cuando no hay nada publicado
+  function cargarOriginales() {
+    if (originales) return Promise.resolve(originales);
+    return fetch("/", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (html) {
+        originales = {};
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("[data-texto]").forEach(function (el) {
+          var formato = el.getAttribute("data-formato") || "linea";
+          var valor;
+          if (formato === "lista") {
+            valor = Array.prototype.map.call(el.querySelectorAll("li"), function (li) { return li.textContent.trim(); }).join("\n");
+          } else if (formato === "parrafos") {
+            valor = Array.prototype.map.call(el.querySelectorAll("p"), function (p) { return p.textContent.trim(); }).join("\n\n");
+          } else if (formato === "numero") {
+            valor = el.getAttribute("data-contar") || el.textContent.trim();
+          } else {
+            valor = el.textContent.replace(/\s+/g, " ").trim();
+          }
+          originales[el.getAttribute("data-texto")] = valor;
+        });
+        return originales;
+      })
+      .catch(function () { originales = {}; return originales; });
+  }
+
+  function avisoTextos(texto, ok) {
+    var aviso = $("textos-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
+
+  function cargarTextos() {
+    avisoTextos("");
+    $("textos-recargar").disabled = true;
+    return Promise.all([
+      api("textos?select=clave,seccion,etiqueta,formato,max_caracteres,ayuda,borrador,borrador_en,publicado,publicado_en&order=orden.asc"),
+      cargarOriginales()
+    ])
+      .then(function (res) { textos = res[0] || []; pintarTextos(); })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { manejarError(err); return; }
+        avisoTextos(err && err.paraPersona ? err.message : "No se pudieron cargar los textos.");
+      })
+      .then(function () { $("textos-recargar").disabled = false; });
+  }
+
+  function chipTexto(clase, texto) {
+    var celda = document.createElement("td");
+    var chip = document.createElement("span");
+    chip.className = "estado estado--" + clase;
+    chip.textContent = texto;
+    celda.appendChild(chip);
+    return celda;
+  }
+
+  function pintarTextos() {
+    var cuerpo = $("textos-cuerpo");
+    cuerpo.replaceChildren();
+    textos.forEach(function (t) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(t.seccion));
+      tr.appendChild(td(t.etiqueta));
+      tr.appendChild(t.publicado ? chipTexto("aprobado", "Publicado") : chipTexto("inactivo", "Texto original"));
+      tr.appendChild(t.borrador ? chipTexto("pendiente", esAdmin() ? "Por publicar" : "Esperando publicación") : td("—"));
+      var acciones = document.createElement("td");
+      acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirTexto(t); }, "Editar " + t.etiqueta));
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+  }
+
+  function lineaDeAyuda(t) {
+    return [t.ayuda, AYUDA_FORMATO[t.formato], "Máximo " + t.max_caracteres + " caracteres."]
+      .filter(Boolean).join(" ");
+  }
+
+  function contarTexto() {
+    if (!textoActual) return;
+    var n = $("texto-contenido").value.trim().length;
+    var c = $("texto-contador");
+    c.textContent = n + " de " + textoActual.max_caracteres + " caracteres";
+    c.classList.toggle("es-excedido", n > textoActual.max_caracteres);
+  }
+
+  function abrirTexto(t) {
+    textoActual = t;
+    var original = (originales && originales[t.clave]) || "";
+    $("texto-titulo").textContent = t.etiqueta;
+    $("texto-etiqueta").textContent = t.etiqueta + " (" + t.seccion + ")";
+    $("texto-ayuda").textContent = lineaDeAyuda(t);
+    $("texto-mensaje").hidden = true;
+    var area = $("texto-contenido");
+    // Empieza desde el borrador; si no hay, desde lo publicado; si no, desde el texto original
+    area.value = t.borrador || t.publicado || original;
+    area.rows = t.formato === "linea" || t.formato === "numero" ? 2 : 8;
+    $("texto-actual").textContent = t.publicado || original || "(Todavía no aparece en el sitio: se mostrará cuando se publique.)";
+    $("texto-retirar").disabled = !t.publicado;
+    contarTexto();
+    dialogoTexto.showModal();
+    area.focus();
+  }
+
+  function avisoTexto(texto, ok) {
+    var aviso = $("texto-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  // Validación en el navegador con los mismos límites de la base (la base vuelve a validar)
+  function validarTexto(valor) {
+    var t = textoActual;
+    if (valor.length > t.max_caracteres) return "Máximo " + t.max_caracteres + " caracteres; tienes " + valor.length + ".";
+    if ((t.formato === "linea" || t.formato === "numero") && valor.indexOf("\n") !== -1) return "Este texto va en una sola línea.";
+    if (t.formato === "numero" && valor && !/^\d{1,6}$/.test(valor)) return "Escribe solo el número, sin puntos ni letras.";
+    if (t.formato === "lista") {
+      var puntos = valor.split("\n").filter(function (l) { return l.trim(); });
+      if (puntos.length > 15) return "Máximo 15 puntos; tienes " + puntos.length + ".";
+      if (puntos.some(function (l) { return l.trim().length > 200; })) return "Cada punto admite máximo 200 caracteres.";
+    }
+    return "";
+  }
+
+  function botonesTexto(activos) {
+    ["texto-guardar", "texto-publicar", "texto-retirar"].forEach(function (id) { $(id).disabled = !activos; });
+    if (activos) $("texto-retirar").disabled = !(textoActual && textoActual.publicado);
+  }
+
+  function guardarTexto(publicar) {
+    var valor = $("texto-contenido").value.replace(/\r/g, "").trim();
+    var error = validarTexto(valor);
+    if (error) { avisoTexto(error); $("texto-contenido").focus(); return; }
+    if (publicar && !valor) { avisoTexto("Escribe el texto antes de publicarlo."); return; }
+    if (publicar && !window.confirm("¿Publicar «" + textoActual.etiqueta + "» en el sitio? Lo verán todos los visitantes.")) return;
+    var clave = textoActual.clave;
+    botonesTexto(false); // evita el doble clic
+    api("rpc/guardar_texto", { metodo: "POST", cuerpo: { p_clave: clave, p_contenido: valor } })
+      .then(function () {
+        return publicar ? api("rpc/publicar_texto", { metodo: "POST", cuerpo: { p_clave: clave } }) : null;
+      })
+      .then(function () {
+        dialogoTexto.close();
+        return cargarTextos().then(function () {
+          avisoTextos(publicar ? "Publicado. Ya se ve en el sitio (recarga la página de inicio para verlo)."
+            : valor ? "Borrador guardado. Un administrador debe publicarlo para que se vea en el sitio."
+            : "Borrador descartado.", true);
+        });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoTexto.close(); manejarError(err); return; }
+        avisoTexto(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesTexto(true); });
+  }
+
+  $("textos-recargar").addEventListener("click", cargarTextos);
+  $("texto-cerrar").addEventListener("click", function () { dialogoTexto.close(); });
+  $("texto-contenido").addEventListener("input", contarTexto);
+  formTexto.addEventListener("submit", function (ev) { ev.preventDefault(); guardarTexto(false); });
+  $("texto-publicar").addEventListener("click", function () { if (esAdmin()) guardarTexto(true); });
+  $("texto-retirar").addEventListener("click", function () {
+    if (!esAdmin() || !textoActual || !textoActual.publicado) return;
+    if (!window.confirm("¿Quitar el texto publicado de «" + textoActual.etiqueta + "»? El sitio vuelve a mostrar el texto original.")) return;
+    botonesTexto(false);
+    api("rpc/retirar_texto", { metodo: "POST", cuerpo: { p_clave: textoActual.clave } })
+      .then(function () {
+        dialogoTexto.close();
+        return cargarTextos().then(function () { avisoTextos("Listo: el sitio volvió al texto original.", true); });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoTexto.close(); manejarError(err); return; }
+        avisoTexto(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesTexto(true); });
+  });
 
   // =================================================== Descarga en Excel (solo administradores)
   $("descargar").addEventListener("click", function () {

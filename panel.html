@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=11">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=12">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=12" defer></script>
+  <script src="/public/js/panel.js?v=13" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -92,6 +92,7 @@
       <div class="pestanas" role="tablist" aria-label="Secciones del panel">
         <button type="button" role="tab" data-pestana="inscripciones" aria-controls="pestana-inscripciones">Inscripciones</button>
         <button type="button" role="tab" data-pestana="agenda" aria-controls="pestana-agenda">Agenda</button>
+        <button type="button" role="tab" data-pestana="textos" aria-controls="pestana-textos">Textos</button>
         <button type="button" role="tab" data-pestana="equipo" aria-controls="pestana-equipo" class="solo-admin">Equipo</button>
         <button type="button" role="tab" data-pestana="cuenta" aria-controls="pestana-cuenta">Mi cuenta</button>
       </div>
@@ -172,6 +173,30 @@
             <tbody id="agenda-cuerpo"></tbody>
           </table>
           <p class="panel__vacio" id="agenda-vacia" hidden>No hay salidas próximas. Usa «Nueva salida» para publicar la siguiente.</p>
+        </div>
+      </div>
+
+      <!-- ----- Textos del sitio (todos editan borradores; publicar solo administradores) ----- -->
+      <div id="pestana-textos" role="tabpanel" hidden>
+        <p class="formulario__nota">Cambia aquí los textos de la página de inicio. Lo que guardes queda como <strong>borrador</strong> y solo lo ve el equipo; se ve en el sitio cuando un administrador lo <strong>publica</strong>. Historia, misión, visión y valores se publican solo con la autorización de Leonel y Pablo.</p>
+        <div class="panel__acciones panel__acciones--lista">
+          <button class="boton boton--borde-oscuro" type="button" id="textos-recargar">Actualizar lista</button>
+          <a class="boton boton--borde-oscuro" href="/" target="_blank" rel="noopener">Ver el sitio</a>
+        </div>
+        <p class="panel__aviso" id="textos-mensaje" role="status" hidden></p>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Sección</th>
+                <th scope="col">Texto</th>
+                <th scope="col">En el sitio</th>
+                <th scope="col">Borrador</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="textos-cuerpo"></tbody>
+          </table>
         </div>
       </div>
 
@@ -284,6 +309,32 @@
     </div>
 
     <div class="ficha__datos" id="ficha-datos"></div>
+  </dialog>
+
+  <!-- ================= Editar un texto del sitio ================= -->
+  <dialog class="ficha" id="texto" aria-labelledby="texto-titulo">
+    <div class="ficha__encabezado">
+      <h2 id="texto-titulo">Editar texto</h2>
+      <button class="ficha__cerrar" type="button" id="texto-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form class="formulario ficha__form" id="texto-form" novalidate>
+      <p class="formulario__nota" id="texto-ayuda"></p>
+      <div class="campo">
+        <label for="texto-contenido" id="texto-etiqueta">Texto</label>
+        <textarea id="texto-contenido" name="contenido" rows="6"></textarea>
+        <p class="formulario__nota texto__contador" id="texto-contador" aria-live="polite"></p>
+      </div>
+      <p class="panel__aviso" id="texto-mensaje" role="status" hidden></p>
+      <div class="panel__acciones">
+        <button class="boton boton--borde-oscuro" type="submit" id="texto-guardar">Guardar borrador</button>
+        <button class="boton boton--dorado solo-admin" type="button" id="texto-publicar">Guardar y publicar</button>
+        <button class="boton boton--borde-oscuro solo-admin" type="button" id="texto-retirar">Volver al texto original</button>
+      </div>
+      <div class="texto__publicado">
+        <h3>Lo que se ve hoy en el sitio</h3>
+        <p class="texto__previo" id="texto-actual"></p>
+      </div>
+    </form>
   </dialog>
 
   <!-- ================= Crear o editar una salida ================= -->

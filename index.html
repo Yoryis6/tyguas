@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=11">
-  <script src="/public/js/config.js?v=11" defer></script>
-  <script src="/public/js/inicio.js?v=11" defer></script>
+  <link rel="stylesheet" href="/public/css/estilos.css?v=12">
+  <script src="/public/js/config.js?v=12" defer></script>
+  <script src="/public/js/inicio.js?v=12" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -68,7 +68,7 @@
           </figure>
         </div>
         <h1 class="portada__titulo" id="portada-titulo">TYGUAS <span>del Páramo Colombia</span></h1>
-        <p class="portada__lema">Más que un grupo de ciclistas, somos una familia que pedalea unida, conquista montañas y deja huellas imborrables en cada camino.</p>
+        <p class="portada__lema" data-texto="portada_lema">Más que un grupo de ciclistas, somos una familia que pedalea unida, conquista montañas y deja huellas imborrables en cada camino.</p>
 
         <div class="contador" id="contador" aria-live="polite">
           <p class="contador__titulo">Próxima salida</p>
@@ -94,19 +94,19 @@
       <article class="mosaico__item mosaico__item--jersey aparecer">
         <p class="antetitulo">Listos para rodar</p>
         <h2 class="titulo-grande">Agenda de salidas</h2>
-        <p>Fecha, hora, punto de encuentro, nivel y distancia de cada salida, en un solo lugar y sin buscar entre cientos de mensajes.</p>
+        <p data-texto="mosaico_agenda">Fecha, hora, punto de encuentro, nivel y distancia de cada salida, en un solo lugar y sin buscar entre cientos de mensajes.</p>
         <a class="boton boton--borde-oscuro" href="#agenda">Ver agenda</a>
       </article>
       <article class="mosaico__item mosaico__item--claro aparecer">
         <p class="antetitulo">Para todos los niveles</p>
         <h2 class="titulo-grande">Niveles de rodada</h2>
-        <p>Básico, intermedio o avanzado: conoce en cuál empezar y rueda con confianza desde el primer día.</p>
+        <p data-texto="mosaico_niveles">Básico, intermedio o avanzado: conoce en cuál empezar y rueda con confianza desde el primer día.</p>
         <a class="boton boton--borde-oscuro" href="#niveles">Conocer niveles</a>
       </article>
       <article class="mosaico__item mosaico__item--oscuro aparecer">
         <p class="antetitulo">Nadie se queda atrás</p>
         <h2 class="titulo-grande">Rueda seguro</h2>
-        <p>Equipo obligatorio, normas de rodada y cuidado del páramo, siempre a la mano.</p>
+        <p data-texto="mosaico_seguridad">Equipo obligatorio, normas de rodada y cuidado del páramo, siempre a la mano.</p>
         <a class="boton boton--borde-claro" href="#seguridad">Ver equipo</a>
       </article>
     </section>
@@ -115,8 +115,8 @@
     <section class="banda" aria-labelledby="banda-titulo">
       <div class="banda__contenido aparecer">
         <p class="manuscrita banda__firma">Tyguas del Páramo Colombia</p>
-        <h2 class="titulo-grande" id="banda-titulo">Pedalea unida, conquista montañas</h2>
-        <p>Rodamos por las montañas y páramos de Colombia con respeto por la naturaleza y por cada compañero de ruta.</p>
+        <h2 class="titulo-grande" id="banda-titulo" data-texto="banda_titulo">Pedalea unida, conquista montañas</h2>
+        <p data-texto="banda_texto">Rodamos por las montañas y páramos de Colombia con respeto por la naturaleza y por cada compañero de ruta.</p>
         <a class="boton boton--oscuro" href="#unete">Quiero rodar con TYGUAS</a>
       </div>
     </section>
@@ -138,8 +138,12 @@
         <div class="jersey__texto aparecer">
           <p class="antetitulo">Indumentaria oficial</p>
           <h2 class="titulo-grande" id="jersey-titulo">El jersey de la familia</h2>
-          <p>Amarillo, azul y rojo en degradado, como nuestra bandera. Toca los puntos de la imagen para conocer cada detalle.</p>
-          <p>Para precios, tallas y pedidos, escríbenos por WhatsApp.</p>
+          <!-- Textos editables desde el panel (/panel → Textos): data-texto es la clave en la
+               tabla «textos» de Supabase; public/js/inicio.js cambia lo de aquí por lo publicado -->
+          <div data-texto="jersey_texto" data-formato="parrafos">
+            <p>Amarillo, azul y rojo en degradado, como nuestra bandera. Toca los puntos de la imagen para conocer cada detalle.</p>
+            <p>Para precios, tallas y pedidos, escríbenos por WhatsApp.</p>
+          </div>
           <a class="boton boton--dorado" href="https://wa.me/573057058843?text=Hola%2C%20quiero%20informaci%C3%B3n%20del%20jersey%20oficial%20de%20TYGUAS" rel="noopener" target="_blank">Pedir por WhatsApp</a>
         </div>
       </div>
@@ -153,9 +157,25 @@
         </div>
         <div class="nosotros__texto aparecer">
           <p class="antetitulo">Nosotros</p>
-          <h2 class="titulo-grande" id="nosotros-titulo">Una familia que pedalea unida</h2>
-          <p>TYGUAS del Páramo Colombia es una comunidad de Usme, Bogotá, que se une para compartir la pasión por el ciclomontañismo y el respeto por nuestros páramos. Hoy somos una comunidad que sale a rodar, se cuida en ruta y celebra cada montaña conquistada.</p>
-          <p class="nota-borrador">Historia, misión y valores: en revisión con los líderes.</p>
+          <h2 class="titulo-grande" id="nosotros-titulo" data-texto="nosotros_titulo">Una familia que pedalea unida</h2>
+          <div data-texto="nosotros_historia" data-formato="parrafos">
+            <p>TYGUAS del Páramo Colombia es una comunidad de Usme, Bogotá, que se une para compartir la pasión por el ciclomontañismo y el respeto por nuestros páramos. Hoy somos una comunidad que sale a rodar, se cuida en ruta y celebra cada montaña conquistada.</p>
+          </div>
+          <!-- Misión, visión y valores: ocultos hasta que un administrador los publique (regla 9) -->
+          <div class="nosotros__bloque" data-texto-bloque="nosotros_mision" hidden>
+            <h3>Misión</h3>
+            <div data-texto="nosotros_mision" data-formato="parrafos"></div>
+          </div>
+          <div class="nosotros__bloque" data-texto-bloque="nosotros_vision" hidden>
+            <h3>Visión</h3>
+            <div data-texto="nosotros_vision" data-formato="parrafos"></div>
+          </div>
+          <div class="nosotros__bloque" data-texto-bloque="nosotros_valores" hidden>
+            <h3>Valores</h3>
+            <ul class="nosotros__valores" data-texto="nosotros_valores" data-formato="lista"></ul>
+          </div>
+          <!-- La nota se quita sola cuando historia, misión y valores estén publicados -->
+          <p class="nota-borrador" data-nota-borrador="nosotros_historia nosotros_mision nosotros_valores">Historia, misión y valores: en revisión con los líderes.</p>
         </div>
       </div>
     </section>
@@ -163,7 +183,7 @@
     <!-- ===================== 6. Cifras ===================== -->
     <section class="cifras" aria-label="TYGUAS en cifras">
       <div class="cifras__caja aparecer">
-        <div class="cifra"><span class="cifra__numero" data-contar="255">255</span><span class="cifra__texto">integrantes en la comunidad</span></div>
+        <div class="cifra"><span class="cifra__numero" data-contar="255" data-texto="cifra_integrantes" data-formato="numero">255</span><span class="cifra__texto">integrantes en la comunidad</span></div>
         <div class="cifra"><span class="cifra__numero" data-contar="3">3</span><span class="cifra__texto">niveles de rodada</span></div>
         <div class="cifra"><span class="cifra__numero cifra__numero--texto">Usme</span><span class="cifra__texto">Bogotá, nuestra sede</span></div>
       </div>
@@ -179,8 +199,8 @@
         <div class="niveles__rejilla">
           <article class="nivel aparecer">
             <h3>Básico</h3>
-            <p class="nivel__frase">Para quienes empiezan a rodar en montaña.</p>
-            <ul>
+            <p class="nivel__frase" data-texto="nivel_basico_frase">Para quienes empiezan a rodar en montaña.</p>
+            <ul data-texto="nivel_basico_lista" data-formato="lista">
               <li>Recorridos cortos y a ritmo de grupo</li>
               <li>Acompañamiento de un líder de ruta</li>
               <li>Ideal para ganar confianza</li>
@@ -189,8 +209,8 @@
           </article>
           <article class="nivel nivel--destacado aparecer">
             <h3>Intermedio</h3>
-            <p class="nivel__frase">Para quienes ya ruedan con regularidad.</p>
-            <ul>
+            <p class="nivel__frase" data-texto="nivel_intermedio_frase">Para quienes ya ruedan con regularidad.</p>
+            <ul data-texto="nivel_intermedio_lista" data-formato="lista">
               <li>Más distancia y desnivel</li>
               <li>Terreno técnico moderado</li>
               <li>Salidas dominicales y nocturnas</li>
@@ -199,8 +219,8 @@
           </article>
           <article class="nivel aparecer">
             <h3>Avanzado</h3>
-            <p class="nivel__frase">Para quienes buscan travesías exigentes.</p>
-            <ul>
+            <p class="nivel__frase" data-texto="nivel_avanzado_frase">Para quienes buscan travesías exigentes.</p>
+            <ul data-texto="nivel_avanzado_lista" data-formato="lista">
               <li>Travesías largas de páramo</li>
               <li>Ascensos fuertes y terreno técnico</li>
               <li>Buena condición física y mecánica básica</li>
@@ -208,7 +228,7 @@
             <a class="boton boton--oscuro" href="#unete">Quiero unirme</a>
           </article>
         </div>
-        <p class="nota-borrador centrado">Requisitos de cada nivel: en revisión con los líderes.</p>
+        <p class="nota-borrador centrado" data-nota-borrador="nivel_basico_lista nivel_intermedio_lista nivel_avanzado_lista">Requisitos de cada nivel: en revisión con los líderes.</p>
       </div>
     </section>
 
@@ -236,25 +256,30 @@
           <li class="equipo__item aparecer">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30a18 18 0 0 1 36 0v4H6z M10 34h28" /></svg>
             <h3>Casco</h3>
-            <p>Siempre puesto y bien ajustado, en toda la salida.</p>
+            <p data-texto="equipo_casco">Siempre puesto y bien ajustado, en toda la salida.</p>
           </li>
           <li class="equipo__item aparecer">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 8h12l-2 10h-8z M24 18v6 M12 32l-6 4 M36 32l6 4 M24 30v12" /></svg>
             <h3>Luces</h3>
-            <p>Delantera y trasera, sobre todo en las salidas nocturnas.</p>
+            <p data-texto="equipo_luces">Delantera y trasera, sobre todo en las salidas nocturnas.</p>
           </li>
           <li class="equipo__item aparecer">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 4h8v6h-8z M16 10h16v34H16z M16 22h16" /></svg>
             <h3>Hidratación</h3>
-            <p>Agua suficiente para toda la ruta y algo de comer.</p>
+            <p data-texto="equipo_hidratacion">Agua suficiente para toda la ruta y algo de comer.</p>
           </li>
           <li class="equipo__item aparecer">
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6a18 18 0 1 0 0.1 0z M24 16a8 8 0 1 0 0.1 0z M24 6v10 M24 32v10 M6 24h10 M32 24h10" /></svg>
             <h3>Kit de despinche</h3>
-            <p>Neumático de repuesto o parches, bomba y herramienta básica.</p>
+            <p data-texto="equipo_despinche">Neumático de repuesto o parches, bomba y herramienta básica.</p>
           </li>
         </ul>
-        <p class="seguridad__paramo aparecer">Cuidamos el páramo: no dejamos basura, no salimos del sendero y respetamos la fauna y los frailejones.</p>
+        <!-- Normas de rodada: ocultas hasta que un administrador las publique desde el panel -->
+        <div class="seguridad__normas aparecer" data-texto-bloque="seguridad_normas" hidden>
+          <h3>Normas de rodada</h3>
+          <ul data-texto="seguridad_normas" data-formato="lista"></ul>
+        </div>
+        <p class="seguridad__paramo aparecer" data-texto="seguridad_paramo">Cuidamos el páramo: no dejamos basura, no salimos del sendero y respetamos la fauna y los frailejones.</p>
       </div>
     </section>
 
@@ -264,7 +289,7 @@
         <div>
           <p class="antetitulo">Únete al grupo</p>
           <h2 class="titulo-grande" id="unete-titulo">Tu próxima montaña te espera</h2>
-          <p>Llena tu inscripción con calma, paso a paso. Al enviarla se habilita el botón para entrar al grupo de WhatsApp, donde avisamos las salidas.</p>
+          <p data-texto="unete_texto">Llena tu inscripción con calma, paso a paso. Al enviarla se habilita el botón para entrar al grupo de WhatsApp, donde avisamos las salidas.</p>
           <p class="unete__privado">Tus datos de salud y de tu contacto de emergencia solo los ven los líderes, para cuidarte en la ruta. Nunca se publican.</p>
           <p class="unete__dudas">¿Tienes dudas antes de inscribirte? Escríbele a uno de los líderes:</p>
           <div class="unete__acciones">
@@ -321,7 +346,7 @@
       </div>
       <div>
         <h2>Aliados</h2>
-        <p>¿Tienes un taller, tienda o marca y quieres apoyar a TYGUAS? Escríbenos y te contamos cómo ser aliado.</p>
+        <p data-texto="aliados_texto">¿Tienes un taller, tienda o marca y quieres apoyar a TYGUAS? Escríbenos y te contamos cómo ser aliado.</p>
       </div>
     </div>
     <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · <a href="/privacidad">Política de tratamiento de datos</a> · Sitio desarrollado por Infinity Systems</p>

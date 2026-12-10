@@ -305,6 +305,15 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .nosotros__rejilla { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .nosotros__imagen { background: var(--verde-paramo); display: grid; place-items: end center; padding: 2.5rem 1rem 0; }
 .nosotros__imagen img { max-height: 440px; width: auto; }
+/* Misión, visión y valores (se editan en /panel → Textos y aparecen al publicarse) */
+.nosotros__bloque { margin-top: 1.5rem; }
+.nosotros__bloque h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.4rem; }
+/* Valores con una raya dorada a la izquierda, como detalle del escudo */
+.nosotros__valores { list-style: none; padding: 0; margin: 0; }
+.nosotros__valores li { padding: 0.35rem 0 0.35rem 0.9rem; border-left: 3px solid var(--dorado); margin-bottom: 0.4rem; }
+/* Un bloque sin texto publicado no debe verse aunque otra regla le dé display */
+[data-texto-bloque][hidden],
+[data-nota-borrador][hidden] { display: none !important; }
 
 /* ---------- 6. Cifras en caja blanca sobre fondo ---------- */
 .cifras {
@@ -358,6 +367,12 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .equipo__item svg { width: 54px; height: 54px; margin: 0 auto 1rem; fill: none; stroke: var(--verde-paramo); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .equipo__item h3 { font-size: 1.2rem; }
 .equipo__item p { font-size: 0.95rem; margin: 0; }
+/* Normas de rodada (editables en el panel): caja centrada con viñetas en verde páramo */
+.seguridad__normas { max-width: 720px; margin: 2.5rem auto 0; }
+.seguridad__normas h3 { font-size: 1.3rem; font-weight: 800; text-align: center; margin-bottom: 0.8rem; }
+.seguridad__normas ul { margin: 0; padding-left: 1.3rem; }
+.seguridad__normas li { margin-bottom: 0.45rem; }
+.seguridad__normas li::marker { color: var(--verde-paramo); }
 .seguridad__paramo { margin: 2.5rem auto 0; max-width: 720px; text-align: center; padding: 1.2rem 1.5rem; background: var(--verde-paramo); color: #fff; }
 
 /* ---------- 10. Únete ---------- */
@@ -551,6 +566,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .ficha__datos dl { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 0.35rem 1rem; margin: 0; font-size: 0.9rem; }
 .ficha__datos dt { font-weight: 600; color: #4a4a46; }
 .ficha__datos dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Panel: editar textos del sitio ---------- */
+/* Contador de caracteres; en rojo cuando se pasa del máximo que acepta la base */
+.texto__contador { margin: 0.3rem 0 0; text-align: right; }
+.texto__contador.es-excedido { color: #b00020; font-weight: 700; }
+/* Recuadro con lo que se ve hoy en el sitio, para comparar antes de publicar */
+.texto__publicado { margin-top: 1.5rem; padding: 1rem 1.2rem; background: var(--hueso); border-left: 3px solid var(--verde-musgo); }
+.texto__publicado h3 { font-size: 0.95rem; font-weight: 800; margin: 0 0 0.4rem; }
+/* pre-line respeta los saltos de línea de párrafos y listas sin interpretar HTML */
+.texto__previo { margin: 0; white-space: pre-line; font-size: 0.92rem; }
 
 /* ---------- Panel con roles: pestañas, Google/Microsoft y códigos ---------- */
 /* Lo oculto (botones solo para administradores, pestañas inactivas) no debe reaparecer
