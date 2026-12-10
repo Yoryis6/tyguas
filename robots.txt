@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# Páginas privadas (panel de líderes): fuera de los buscadores.
+Disallow: /panel
+
+# Por definir con el usuario: quitar el «#» y poner el dominio cuando esté registrado.
+# Sitemap: https://www.DOMINIO-POR-DEFINIR/sitemap.xml
