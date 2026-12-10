@@ -275,14 +275,64 @@ select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- líder
 insert into r (prueba, resultado, detalle)
 select 'El líder SÍ lee las inscripciones', case when count(*) = 2 then 'OK' else 'FALLA' end, count(*) || ' visibles'
 from public.inscripciones where nombres = 'PRUEBA';
-select pg_temp.sin_escritura('El líder NO cambia inscripciones (solo lectura)',
+select pg_temp.sin_escritura('El líder NO cambia inscripciones directo (solo con la función del panel)',
   'update public.inscripciones set estado = ''aprobado'' where nombres = ''PRUEBA''');
-select pg_temp.sin_escritura('El líder NO borra inscripciones (solo lectura)',
+select pg_temp.sin_escritura('El líder NO borra inscripciones',
   'delete from public.inscripciones where nombres = ''PRUEBA''');
 select pg_temp.sin_lectura('El líder NO lee los ajustes privados desde la API',
   'select count(*) from public.ajustes_privados where clave = ''PRUEBA-CLAVE''');
 select pg_temp.sin_escritura('El líder NO se cambia el rol a sí mismo',
   'update public.lideres set rol = ''administrador'' where usuario_id = ''00000000-0000-0000-0000-00000000c0a1''');
+
+-- ===================================================== Panel de líderes (actualizar y descargar)
+select pg_temp.salir();
+select pg_temp.visitante();
+select pg_temp.sin_escritura('El visitante NO actualiza inscripciones',
+  'select public.actualizar_inscripcion((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''aprobado'', null)');
+select pg_temp.sin_escritura('El visitante NO registra descargas',
+  'select public.registrar_descarga(1)');
+select pg_temp.sin_lectura('El visitante NO lee el registro de cambios',
+  'select count(*) from public.registro_cambios');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');      -- con sesión, NO líder
+select pg_temp.debe_fallar('Una persona con sesión que no es líder NO actualiza inscripciones',
+  'select public.actualizar_inscripcion((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''aprobado'', null)');
+select pg_temp.debe_fallar('Una persona con sesión que no es líder NO descarga inscripciones',
+  'select public.registrar_descarga(1)');
+select pg_temp.sin_lectura('Una persona con sesión que no es líder NO lee el registro',
+  'select count(*) from public.registro_cambios');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- líder
+select pg_temp.con_permiso('El líder SÍ aprueba una inscripción y escribe una nota',
+  'select public.actualizar_inscripcion((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''aprobado'', ''PRUEBA-NOTA'')');
+select pg_temp.debe_fallar('El líder NO pone un estado que no existe',
+  'select public.actualizar_inscripcion((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''borrado'', null)');
+select pg_temp.con_permiso('El líder SÍ registra la descarga del Excel',
+  'select public.registrar_descarga(2)');
+select pg_temp.sin_escritura('El líder NO escribe directo en el registro de cambios',
+  'insert into public.registro_cambios (accion) values (''descargar_inscripciones'')');
+select pg_temp.sin_escritura('El líder NO borra el registro de cambios',
+  'delete from public.registro_cambios');
+select pg_temp.sin_escritura('El líder NO cambia los datos que dio la persona',
+  'update public.inscripciones set celular = ''3000000000'' where nombres = ''PRUEBA''');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'La actualización quedó guardada con su nota y en el registro',
+  case when i.estado = 'aprobado' and i.notas_lider = 'PRUEBA-NOTA'
+        and exists (select 1 from public.registro_cambios c
+                    where c.registro_id = i.id and c.accion = 'actualizar_inscripcion'
+                      and c.usuario_id = '00000000-0000-0000-0000-00000000c0a1'
+                      and c.detalle->>'estado_despues' = 'aprobado') then 'OK' else 'FALLA' end, ''
+from public.inscripciones i where i.nombres = 'PRUEBA' and i.apellidos = 'ADULTO';
+insert into r (prueba, resultado, detalle)
+select 'La descarga quedó en el registro con el líder que la hizo',
+  case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' registros'
+from public.registro_cambios
+where accion = 'descargar_inscripciones' and usuario_id = '00000000-0000-0000-0000-00000000c0a1'
+  and detalle->>'cantidad' = '2';
 
 -- ===================================================== Resultado
 select pg_temp.salir();

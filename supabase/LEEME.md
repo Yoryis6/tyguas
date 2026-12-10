@@ -31,3 +31,23 @@ on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()
 
 El enlace debe empezar por `https://chat.whatsapp.com/`; si no, el sitio no muestra el botón y la
 persona ve el mensaje «uno de los líderes te escribirá».
+
+## Cuentas del panel de líderes (`/panel`)
+Nadie se puede registrar solo: el administrador crea cada cuenta. Dos pasos:
+
+1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: escribe el correo
+   del líder, una contraseña (la persona la guarda en su gestor de contraseñas; nunca se manda por
+   chat ni se escribe en el código) y deja marcado **Auto Confirm User**.
+2. Supabase → **SQL Editor**: dale permiso de líder (cambia el correo y el nombre):
+
+```sql
+insert into public.lideres (usuario_id, nombre, rol)
+select id, 'Nombre del líder', 'administrador' from auth.users where email = 'correo@del-lider.com';
+```
+
+Para quitarle el acceso a alguien sin borrar su historial en el registro de cambios:
+
+```sql
+update public.lideres set activo = false
+where usuario_id = (select id from auth.users where email = 'correo@del-lider.com');
+```

@@ -10,11 +10,10 @@
 (function () {
   "use strict";
 
-  // Dirección del proyecto y clave PÚBLICA de Supabase (la «publishable», hecha para el
-  // navegador). La clave secreta nunca va aquí. Si se cambia el proyecto, actualizar
-  // también connect-src en _headers.
-  var SUPABASE_URL = "https://qicekejixastaehvffev.supabase.co";
-  var SUPABASE_CLAVE_PUBLICA = ""; // Por definir: sb_publishable_… del proyecto tyguas
+  // Dirección y clave PÚBLICA de Supabase: están en public/js/config.js
+  var config = window.TYGUAS_CONFIG || {};
+  var SUPABASE_URL = config.supabaseUrl;
+  var SUPABASE_CLAVE_PUBLICA = config.supabaseClavePublica;
 
   var form = document.getElementById("form-inscripcion");
   if (!form) return;
@@ -363,7 +362,7 @@
     }
 
     if (!SUPABASE_CLAVE_PUBLICA) {
-      mostrarMensaje("La inscripción en línea se habilita muy pronto. Mientras tanto, escríbele a Pablo Meriño (305 705 8843) o a Leonel Leal (300 338 8863) por WhatsApp.");
+      mostrarMensaje("La inscripción en línea se habilita muy pronto. Mientras tanto, escríbele a Pablo Mariño (305 705 8843) o a Leonel Leal (300 338 8863) por WhatsApp.");
       return;
     }
 

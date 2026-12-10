@@ -482,6 +482,63 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .legal__texto li { margin-bottom: 0.5rem; }
 .legal__volver { margin-top: 3rem; }
 
+/* ---------- Panel de líderes (panel.html) ---------- */
+/* Fondo claro y ancho amplio: es una herramienta de trabajo, se prioriza leer la tabla */
+.panel-cuerpo { background: var(--hueso); }
+.panel { width: min(100% - 2rem, 1320px); margin-inline: auto; padding: calc(var(--alto-cabecera) + 2rem) 0 3rem; }
+.panel h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; }
+.panel__ingreso { max-width: 420px; margin: 3rem auto; background: #fff; padding: 2rem; border-top: 4px solid var(--dorado); }
+.panel__ingreso h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+.panel__ingreso p { font-size: 0.92rem; }
+.panel__barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.5rem; }
+.panel__saludo { margin: 0.2rem 0 0; }
+.panel__acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.panel__acciones .boton { cursor: pointer; font-family: inherit; }
+.panel__acciones .boton:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+/* Conteo por estado en tarjetas pequeñas */
+.panel__cuentas { list-style: none; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.panel__cuentas li { background: #fff; padding: 0.6rem 1rem; font-size: 0.9rem; border-left: 3px solid var(--verde-musgo); }
+.panel__cuentas span { font-weight: 800; font-size: 1.2rem; margin-right: 0.3rem; }
+.panel__filtros { display: grid; grid-template-columns: 2fr 1fr; gap: 0 1rem; max-width: 760px; }
+/* La tabla se desplaza de lado en celular en vez de romper la página */
+.panel__tabla-caja { overflow-x: auto; background: #fff; }
+.panel__tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 760px; }
+.panel__tabla th { text-align: left; background: var(--negro); color: #fff; padding: 0.75rem; font-weight: 600; }
+.panel__tabla td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #e1e3da; vertical-align: middle; }
+.panel__tabla tbody tr:hover { background: #f6f7f2; }
+.panel__tabla .boton { cursor: pointer; font-family: inherit; white-space: nowrap; }
+.panel__vacio { padding: 1.5rem; text-align: center; margin: 0; }
+/* Etiqueta de estado con color: pendiente dorado, aprobado verde, rechazado rojo, inactivo gris */
+.estado { display: inline-block; padding: 0.2rem 0.6rem; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.estado--pendiente { background: #fbefc0; color: #5c4a00; }
+.estado--aprobado { background: #dfe9dc; color: var(--verde-paramo); }
+.estado--rechazado { background: #f6dcdc; color: #7a0406; }
+.estado--inactivo { background: #e4e4e0; color: #4a4a46; }
+/* Mensaje de la ficha: rojo si falla, verde si se guardó */
+.panel__aviso { padding: 0.7rem 1rem; font-weight: 600; font-size: 0.9rem; background: #fbe9e9; color: #7a0406; }
+.panel__aviso--ok { background: #dfe9dc; color: var(--verde-paramo); }
+
+/* Ficha de una inscripción: ventana sobre el panel */
+.ficha { width: min(100% - 1.5rem, 820px); max-height: 90vh; padding: 0; border: 0; background: var(--hueso); color: var(--negro); }
+.ficha::backdrop { background: rgb(17 17 16 / 0.7); }
+.ficha__encabezado { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: var(--negro); color: #fff; }
+.ficha__encabezado h2 { font-size: 1.3rem; font-weight: 800; margin: 0; }
+.ficha__cerrar { background: none; border: 0; color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; padding: 0 0.3rem; }
+.ficha__form { padding: 1.5rem; background: #fff; border-bottom: 3px solid var(--dorado); }
+.ficha__form .boton { cursor: pointer; font-family: inherit; }
+.ficha__whatsapp { justify-content: flex-end; }
+.ficha__datos { padding: 0.5rem 1.5rem 1.5rem; }
+.ficha__datos h3 { font-size: 1rem; font-weight: 800; margin: 1.3rem 0 0.5rem; color: var(--verde-paramo); }
+.ficha__datos dl { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 0.35rem 1rem; margin: 0; font-size: 0.9rem; }
+.ficha__datos dt { font-weight: 600; color: #4a4a46; }
+.ficha__datos dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .panel__filtros { grid-template-columns: 1fr; }
+  .ficha__datos dl { grid-template-columns: 1fr; }
+  .ficha__datos dd { margin-bottom: 0.4rem; }
+}
+
 /* ---------- Pie de página negro ---------- */
 .pie { background: #0b0b0a; color: #d8d8d2; padding: 4.5rem 0 1.5rem; font-size: 0.95rem; }
 .pie__rejilla { display: grid; grid-template-columns: 1fr 1fr 1fr 1.3fr; gap: 2.5rem; }
