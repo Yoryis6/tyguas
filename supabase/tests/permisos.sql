@@ -515,6 +515,70 @@ select 'Una cuenta de Google sin nombramiento entra SIN rol',
   case when not exists (select 1 from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a4')
        then 'OK' else 'FALLA' end, '';
 
+-- ===================================================== Agenda de salidas
+-- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
+select pg_temp.salir();
+insert into public.salidas (titulo, fecha, punto_encuentro, nivel, distancia_km, estado) values
+  ('PRUEBA-SALIDA-PUB', now() + interval '3 days', 'PRUEBA Parque', 'basico', 25, 'publicada'),
+  ('PRUEBA-SALIDA-BORR', now() + interval '4 days', 'PRUEBA Parque', 'avanzado', 60, 'borrador');
+
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve las salidas publicadas', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.salidas where titulo = 'PRUEBA-SALIDA-PUB';
+select pg_temp.sin_lectura('El visitante NO ve los borradores de la agenda',
+  'select count(*) from public.salidas where titulo = ''PRUEBA-SALIDA-BORR''');
+select pg_temp.sin_lectura('El visitante NO ve quién creó cada salida',
+  'select count(creada_por) from public.salidas where titulo like ''PRUEBA-SALIDA%''');
+select pg_temp.sin_escritura('El visitante NO crea salidas',
+  'insert into public.salidas (titulo, fecha) values (''PRUEBA-INTRUSO'', now())');
+select pg_temp.sin_escritura('El visitante NO cambia salidas',
+  'update public.salidas set titulo = ''cambiado'' where titulo = ''PRUEBA-SALIDA-PUB''');
+select pg_temp.sin_escritura('El visitante NO borra salidas',
+  'delete from public.salidas where titulo = ''PRUEBA-SALIDA-PUB''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_lectura('Una persona con sesión sin rol NO ve los borradores de la agenda',
+  'select count(*) from public.salidas where titulo = ''PRUEBA-SALIDA-BORR''');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO crea salidas',
+  'insert into public.salidas (titulo, fecha) values (''PRUEBA-INTRUSO'', now())');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO cambia salidas',
+  'update public.salidas set titulo = ''cambiado'' where titulo = ''PRUEBA-SALIDA-PUB''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');
+insert into r (prueba, resultado, detalle)
+select 'El asistente SÍ ve los borradores de la agenda', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.salidas where titulo = 'PRUEBA-SALIDA-BORR';
+select pg_temp.con_permiso('El asistente SÍ crea una salida',
+  'insert into public.salidas (titulo, fecha, nivel) values (''PRUEBA-SALIDA-ASIS'', now() + interval ''5 days'', ''todos'')');
+select pg_temp.con_permiso('El asistente SÍ cancela una salida',
+  'update public.salidas set estado = ''cancelada'' where titulo = ''PRUEBA-SALIDA-PUB''');
+select pg_temp.sin_escritura('El asistente NO cambia la fecha de creación ni el autor',
+  'update public.salidas set creada_en = now() - interval ''1 year'' where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.sin_escritura('El asistente NO borra salidas (solo las cancela)',
+  'delete from public.salidas where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.debe_fallar('NO se guarda una salida con un nivel que no existe',
+  'insert into public.salidas (titulo, fecha, nivel) values (''PRUEBA-SALIDA-MAL'', now(), ''experto'')');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El servidor pone el autor de la salida (no el navegador)',
+  case when creada_por = '00000000-0000-0000-0000-00000000c0c3' then 'OK' else 'FALLA' end, ''
+from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
+
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
+select pg_temp.con_permiso('El administrador SÍ borra una salida',
+  'delete from public.salidas where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'La salida borrada ya no está y cada cambio quedó en el registro',
+  case when not exists (select 1 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS')
+        and (select count(*) from public.registro_cambios
+              where accion = 'agenda' and detalle->>'titulo' like 'PRUEBA-SALIDA%') >= 5
+       then 'OK' else 'FALLA' end, '';
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;

@@ -40,6 +40,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 3. `20261210190000_roles.sql` (roles y códigos de activación)
 4. `20261210200000_cuentas_externas.sql` (inscribirse con Google o Microsoft)
 5. `20261210210000_rol_pendiente_con_google.sql` (el rol pendiente se aplica solo al entrar con Google o Microsoft)
+6. `20261210220000_agenda.sql` (agenda de salidas editable desde el panel)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y

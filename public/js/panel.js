@@ -9,6 +9,7 @@
    - Inscripciones: lista con filtros, ficha, estado y notas; dar rol (admins).
    - Excel con todas las inscripciones (solo administradores; queda registro).
    - Equipo (solo administradores): roles activos y códigos pendientes.
+   - Agenda: crear, editar y cancelar salidas (todos); borrarlas (administradores).
    Todo dato que viene de la base se pinta con textContent, nunca con innerHTML.
    La sesión se guarda en sessionStorage: se borra al cerrar la pestaña.
    ===================================================================== */
@@ -433,6 +434,7 @@
       $("pestana-" + b.getAttribute("data-pestana")).hidden = !activa;
     });
     if (nombre === "equipo") cargarEquipo();
+    if (nombre === "agenda") cargarAgenda();
   }
   pestanas.forEach(function (b) {
     b.addEventListener("click", function () { mostrarPestana(b.getAttribute("data-pestana")); });
@@ -728,6 +730,170 @@
       vencen.appendChild(tr);
     });
     $("codigos-vacio").hidden = codigos.length > 0;
+  }
+
+  // =================================================== Agenda de salidas (todos los líderes)
+  // Tabla «salidas» (migración 20261210220000_agenda.sql). La base decide: cualquier líder
+  // crea y edita; solo administradores borran; el público ve publicadas y canceladas.
+  var salidas = [];
+  var salidaActual = null; // id de la salida que se edita (null = nueva)
+  var dialogoSalida = $("salida");
+  var formSalida = $("salida-form");
+  var NIVEL_SALIDA = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
+  var ESTADO_SALIDA = { publicada: "Publicada", borrador: "Borrador", cancelada: "Cancelada" };
+  var CLASE_ESTADO_SALIDA = { publicada: "aprobado", borrador: "pendiente", cancelada: "rechazado" };
+  var COLUMNAS_SALIDA = "id,titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado";
+
+  // De la fecha guardada (con zona) al formato del campo «datetime-local», en hora de Colombia
+  var partesBogota = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  function aCampoFecha(iso) {
+    var p = {};
+    partesBogota.formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+  }
+  // Del campo a una fecha completa: Colombia es UTC-5 todo el año (sin horario de verano)
+  function deCampoFecha(valorCampo) { return valorCampo + ":00-05:00"; }
+
+  function avisoAgenda(texto, ok) {
+    var aviso = $("agenda-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
+
+  function cargarAgenda() {
+    avisoAgenda("");
+    $("agenda-recargar").disabled = true;
+    var ruta = "salidas?select=" + COLUMNAS_SALIDA + "&order=fecha.asc";
+    if (!$("agenda-pasadas").checked) {
+      // Desde hace 12 horas, para que la salida del día siga a la vista
+      ruta += "&fecha=gte." + encodeURIComponent(new Date(Date.now() - 12 * 3600000).toISOString());
+    }
+    return api(ruta)
+      .then(function (filas) { salidas = filas || []; pintarAgendaPanel(); })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { manejarError(err); return; }
+        avisoAgenda(err && err.paraPersona ? err.message : "No se pudo cargar la agenda.");
+      })
+      .then(function () { $("agenda-recargar").disabled = false; });
+  }
+
+  function pintarAgendaPanel() {
+    var cuerpo = $("agenda-cuerpo");
+    cuerpo.replaceChildren();
+    salidas.forEach(function (s) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(formatoFechaHora.format(new Date(s.fecha))));
+      tr.appendChild(td(s.titulo));
+      tr.appendChild(td(NIVEL_SALIDA[s.nivel] || "—"));
+      var celdaEstado = document.createElement("td");
+      var chip = document.createElement("span");
+      chip.className = "estado estado--" + (CLASE_ESTADO_SALIDA[s.estado] || "inactivo");
+      chip.textContent = ESTADO_SALIDA[s.estado] || s.estado;
+      celdaEstado.appendChild(chip);
+      tr.appendChild(celdaEstado);
+      var acciones = document.createElement("td");
+      acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirSalida(s); },
+        "Editar la salida " + s.titulo));
+      if (esAdmin()) {
+        acciones.appendChild(boton("Borrar", "boton--borde-oscuro", function () { borrarSalida(s); },
+          "Borrar la salida " + s.titulo));
+      }
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+    $("agenda-vacia").hidden = salidas.length > 0;
+  }
+
+  function abrirSalida(s) {
+    formSalida.reset();
+    salidaActual = s ? s.id : null;
+    $("salida-titulo-dialogo").textContent = s ? "Editar salida" : "Nueva salida";
+    $("salida-mensaje").hidden = true;
+    var el = formSalida.elements;
+    if (s) {
+      el.titulo.value = s.titulo || "";
+      el.fecha.value = aCampoFecha(s.fecha);
+      el.estado.value = s.estado;
+      el.punto_encuentro.value = s.punto_encuentro || "";
+      el.nivel.value = s.nivel || "";
+      el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
+      el.lider.value = s.lider || "";
+      el.descripcion.value = s.descripcion || "";
+    }
+    // Para una salida nueva, no se puede elegir una fecha que ya pasó
+    el.fecha.min = s ? "" : aCampoFecha(new Date().toISOString());
+    dialogoSalida.showModal();
+    el.titulo.focus();
+  }
+
+  function avisoSalida(texto, ok) {
+    var aviso = $("salida-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  $("salida-nueva").addEventListener("click", function () { abrirSalida(null); });
+  $("salida-cerrar").addEventListener("click", function () { dialogoSalida.close(); });
+  $("agenda-recargar").addEventListener("click", cargarAgenda);
+  $("agenda-pasadas").addEventListener("change", cargarAgenda);
+
+  formSalida.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var el = formSalida.elements;
+    var titulo = el.titulo.value.trim();
+    var distancia = el.distancia_km.value.trim();
+    // Validación en el navegador (la base vuelve a validar todo)
+    if (titulo.length < 3) { avisoSalida("Escribe el nombre de la salida (mínimo 3 letras)."); el.titulo.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(el.fecha.value)) { avisoSalida("Elige la fecha y la hora de salida."); el.fecha.focus(); return; }
+    var fecha = deCampoFecha(el.fecha.value);
+    if (salidaActual === null && new Date(fecha).getTime() < Date.now()) {
+      avisoSalida("Esa fecha ya pasó. Elige una fecha futura."); el.fecha.focus(); return;
+    }
+    if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
+      avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
+    }
+    var datos = {
+      titulo: titulo,
+      fecha: fecha,
+      estado: el.estado.value,
+      punto_encuentro: el.punto_encuentro.value.trim() || null,
+      nivel: el.nivel.value || null,
+      distancia_km: distancia ? Number(distancia) : null,
+      lider: el.lider.value.trim() || null,
+      descripcion: el.descripcion.value.trim() || null
+    };
+    var guardar = $("salida-guardar");
+    guardar.disabled = true; // evita el doble clic
+    var pedido = salidaActual === null
+      ? api("salidas", { metodo: "POST", cuerpo: datos })
+      : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: datos });
+    pedido
+      .then(function () {
+        dialogoSalida.close();
+        var listo = datos.estado === "borrador"
+          ? "Salida guardada como borrador: todavía no se ve en el sitio."
+          : "Salida guardada. Ya se ve en la portada del sitio.";
+        return cargarAgenda().then(function () { avisoAgenda(listo, true); });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoSalida.close(); manejarError(err); return; }
+        avisoSalida(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { guardar.disabled = false; });
+  });
+
+  function borrarSalida(s) {
+    if (!esAdmin()) return;
+    if (!window.confirm("¿Borrar la salida «" + s.titulo + "»? Si solo cambió de plan, mejor edítala y márcala como cancelada.")) return;
+    api("salidas?id=eq." + s.id, { metodo: "DELETE" })
+      .then(cargarAgenda)
+      .then(function () { avisoAgenda("Salida borrada.", true); })
+      .catch(manejarError);
   }
 
   // =================================================== Descarga en Excel (solo administradores)

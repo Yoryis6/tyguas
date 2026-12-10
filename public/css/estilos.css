@@ -345,6 +345,11 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .salida dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 1rem 0 0; font-size: 0.95rem; }
 .salida dt { font-weight: 700; }
 .salida dd { margin: 0; }
+/* Agenda desde el panel: detalles de la salida y aviso de salida cancelada (gris y tachada) */
+.salida__descripcion { margin: 1rem 0 0; font-size: 0.95rem; }
+.salida__cancelada { display: inline-block; margin-top: 0.6rem; padding: 0.2rem 0.6rem; background: #f6dcdc; color: #7a0406; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+.salida--cancelada { border-top-color: #b9b9b3; opacity: 0.85; }
+.salida--cancelada h3 { text-decoration: line-through; }
 
 /* ---------- 9. Seguridad ---------- */
 .equipo { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
@@ -570,6 +575,10 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .pestanas button { background: #fff; border: 1px solid var(--negro); border-bottom: 0; padding: 0.65rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; }
 .pestanas button[aria-selected="true"] { background: var(--negro); color: var(--dorado); }
 .panel__acciones--lista { margin-bottom: 1rem; }
+/* Casilla «Ver también las salidas pasadas» alineada con los botones de la Agenda */
+.panel__casilla { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; cursor: pointer; }
+/* Botones Editar y Borrar de la Agenda: separados y en la misma fila mientras quepan */
+#agenda-cuerpo td:last-child { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .panel__subtitulo { font-size: 1.15rem; font-weight: 800; margin: 1.8rem 0 0.7rem; }
 /* Tarjeta blanca para el formulario de «Mi cuenta», del mismo ancho que el ingreso */
 .panel__tarjeta { max-width: 460px; background: #fff; padding: 1.5rem; }

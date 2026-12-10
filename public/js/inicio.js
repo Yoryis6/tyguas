@@ -131,18 +131,21 @@
   });
   document.addEventListener("click", function () { cerrarPuntos(); });
 
-  // ---------- Agenda y contador (datos en /public/data/salidas.json) ----------
-  // Formato de cada salida: { "titulo", "fecha" (AAAA-MM-DDTHH:MM, hora de Colombia),
-  //   "punto_encuentro", "nivel", "distancia_km", "lider" }.
-  // Cuando exista el panel, estos datos vendrán de Supabase.
+  // ---------- Agenda y contador ----------
+  // Las salidas las publican los líderes en /panel → Agenda (tabla «salidas» de Supabase;
+  // el público solo ve las publicadas y canceladas). Si Supabase no responde, se usa el
+  // respaldo /public/data/salidas.json. Formato de cada salida: { "titulo", "fecha",
+  //   "punto_encuentro", "nivel", "distancia_km", "lider", "descripcion", "estado" }.
   var formatoFecha = new Intl.DateTimeFormat("es-CO", {
     weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
     timeZone: "America/Bogota"
   });
+  var NIVELES = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
 
   function fechaColombia(texto) {
-    // Las fechas se escriben en hora de Colombia (UTC-5, sin horario de verano).
-    return new Date(texto + ":00-05:00");
+    // Supabase trae la fecha completa con su zona. El respaldo JSON la trae como
+    // AAAA-MM-DDTHH:MM en hora de Colombia (UTC-5, sin horario de verano).
+    return new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(texto) ? texto + ":00-05:00" : texto);
   }
 
   function pintarAgenda(salidas) {
@@ -150,8 +153,9 @@
     if (!salidas.length) return; // Se queda el mensaje de «pronto publicaremos».
     lista.replaceChildren();
     salidas.slice(0, 6).forEach(function (s) {
+      var cancelada = s.estado === "cancelada";
       var tarjeta = document.createElement("article");
-      tarjeta.className = "salida";
+      tarjeta.className = "salida" + (cancelada ? " salida--cancelada" : "");
 
       var fecha = document.createElement("p");
       fecha.className = "salida__fecha";
@@ -159,10 +163,18 @@
 
       var titulo = document.createElement("h3");
       titulo.textContent = s.titulo;
+      tarjeta.append(fecha, titulo);
+
+      if (cancelada) {
+        var aviso = document.createElement("p");
+        aviso.className = "salida__cancelada";
+        aviso.textContent = "Cancelada";
+        tarjeta.append(aviso);
+      }
 
       var datos = document.createElement("dl");
-      [["Encuentro", s.punto_encuentro], ["Nivel", s.nivel],
-       ["Distancia", s.distancia_km ? s.distancia_km + " km" : ""], ["Líder", s.lider]]
+      [["Encuentro", s.punto_encuentro], ["Nivel", NIVELES[s.nivel] || s.nivel],
+       ["Distancia", s.distancia_km ? String(s.distancia_km).replace(".", ",") + " km" : ""], ["Líder", s.lider]]
         .forEach(function (par) {
           if (!par[1]) return;
           var dt = document.createElement("dt");
@@ -171,8 +183,14 @@
           dd.textContent = par[1];
           datos.append(dt, dd);
         });
+      tarjeta.append(datos);
 
-      tarjeta.append(fecha, titulo, datos);
+      if (s.descripcion) {
+        var detalle = document.createElement("p");
+        detalle.className = "salida__descripcion";
+        detalle.textContent = s.descripcion;
+        tarjeta.append(detalle);
+      }
       lista.append(tarjeta);
     });
   }
@@ -205,16 +223,38 @@
     actualizar();
   }
 
+  // Pide las salidas próximas a Supabase (solo lectura con la clave pública; la base solo
+  // entrega lo publicado o cancelado). Si falla, usa el respaldo JSON.
+  function salidasDeSupabase() {
+    var config = window.TYGUAS_CONFIG || {};
+    if (!config.supabaseUrl || !config.supabaseClavePublica) return Promise.reject(new Error("sin-config"));
+    var desde = new Date(Date.now() - 6 * 3600000).toISOString();
+    return fetch(config.supabaseUrl + "/rest/v1/salidas?select=titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado" +
+      "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=12", {
+      headers: { apikey: config.supabaseClavePublica, Authorization: "Bearer " + config.supabaseClavePublica }
+    }).then(function (r) {
+      if (!r.ok) throw new Error("supabase-" + r.status);
+      return r.json();
+    });
+  }
+
+  function salidasDeRespaldo() {
+    return fetch("/public/data/salidas.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : []; });
+  }
+
   // Solo en la página que tiene agenda (el inicio); las demás páginas no la cargan
-  if (document.getElementById("agenda-lista")) fetch("/public/data/salidas.json", { cache: "no-cache" })
-    .then(function (r) { return r.ok ? r.json() : []; })
+  if (document.getElementById("agenda-lista")) salidasDeSupabase()
+    .catch(salidasDeRespaldo)
     .then(function (todas) {
       var ahora = Date.now();
       var proximas = (Array.isArray(todas) ? todas : [])
-        .filter(function (s) { return s && s.titulo && s.fecha && fechaColombia(s.fecha).getTime() > ahora; })
+        .filter(function (s) { return s && s.titulo && s.fecha && s.estado !== "borrador" && fechaColombia(s.fecha).getTime() > ahora; })
         .sort(function (a, b) { return fechaColombia(a.fecha) - fechaColombia(b.fecha); });
       pintarAgenda(proximas);
-      if (proximas.length) iniciarContador(proximas[0]);
+      // El contador va a la próxima salida que NO esté cancelada
+      var siguiente = proximas.filter(function (s) { return s.estado !== "cancelada"; })[0];
+      if (siguiente) iniciarContador(siguiente);
     })
     .catch(function () { /* Sin datos se quedan los mensajes de «pronto». */ });
 

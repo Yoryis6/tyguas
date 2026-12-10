@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=10">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=11">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=11" defer></script>
+  <script src="/public/js/panel.js?v=12" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -91,6 +91,7 @@
 
       <div class="pestanas" role="tablist" aria-label="Secciones del panel">
         <button type="button" role="tab" data-pestana="inscripciones" aria-controls="pestana-inscripciones">Inscripciones</button>
+        <button type="button" role="tab" data-pestana="agenda" aria-controls="pestana-agenda">Agenda</button>
         <button type="button" role="tab" data-pestana="equipo" aria-controls="pestana-equipo" class="solo-admin">Equipo</button>
         <button type="button" role="tab" data-pestana="cuenta" aria-controls="pestana-cuenta">Mi cuenta</button>
       </div>
@@ -145,6 +146,32 @@
             <tbody id="tabla-cuerpo"></tbody>
           </table>
           <p class="panel__vacio" id="sin-resultados" hidden>No hay inscripciones con ese filtro.</p>
+        </div>
+      </div>
+
+      <!-- ----- Agenda de salidas (todos los líderes; borrar solo administradores) ----- -->
+      <div id="pestana-agenda" role="tabpanel" hidden>
+        <p class="formulario__nota">Lo que publiques aquí sale en la portada del sitio y mueve el contador de la próxima salida. Los borradores solo los ve el equipo.</p>
+        <div class="panel__acciones panel__acciones--lista">
+          <button class="boton boton--dorado" type="button" id="salida-nueva">Nueva salida</button>
+          <button class="boton boton--borde-oscuro" type="button" id="agenda-recargar">Actualizar lista</button>
+          <label class="panel__casilla"><input type="checkbox" id="agenda-pasadas"> Ver también las salidas pasadas</label>
+        </div>
+        <p class="panel__aviso" id="agenda-mensaje" role="status" hidden></p>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Salida</th>
+                <th scope="col">Nivel</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="agenda-cuerpo"></tbody>
+          </table>
+          <p class="panel__vacio" id="agenda-vacia" hidden>No hay salidas próximas. Usa «Nueva salida» para publicar la siguiente.</p>
         </div>
       </div>
 
@@ -257,6 +284,65 @@
     </div>
 
     <div class="ficha__datos" id="ficha-datos"></div>
+  </dialog>
+
+  <!-- ================= Crear o editar una salida ================= -->
+  <dialog class="ficha" id="salida" aria-labelledby="salida-titulo-dialogo">
+    <div class="ficha__encabezado">
+      <h2 id="salida-titulo-dialogo">Nueva salida</h2>
+      <button class="ficha__cerrar" type="button" id="salida-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form class="formulario ficha__form" id="salida-form" novalidate>
+      <div class="campo">
+        <label for="s-titulo">Nombre de la salida</label>
+        <input id="s-titulo" name="titulo" type="text" required minlength="3" maxlength="120" placeholder="Ej.: Rodada al páramo de Sumapaz">
+      </div>
+      <div class="campo-doble">
+        <div class="campo">
+          <label for="s-fecha">Fecha y hora de salida (hora de Colombia)</label>
+          <input id="s-fecha" name="fecha" type="datetime-local" required>
+        </div>
+        <div class="campo">
+          <label for="s-estado">Estado</label>
+          <select id="s-estado" name="estado">
+            <option value="publicada">Publicada (se ve en el sitio)</option>
+            <option value="borrador">Borrador (solo el equipo)</option>
+            <option value="cancelada">Cancelada (se ve como cancelada)</option>
+          </select>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="s-encuentro">Punto de encuentro <span class="opcional">(opcional)</span></label>
+        <input id="s-encuentro" name="punto_encuentro" type="text" maxlength="160" placeholder="Ej.: Portal Usme, frente a la estación">
+        <p class="formulario__nota">Solo lugares públicos. Nunca direcciones de casas ni ubicación en vivo.</p>
+      </div>
+      <div class="campo-doble">
+        <div class="campo">
+          <label for="s-nivel">Nivel <span class="opcional">(opcional)</span></label>
+          <select id="s-nivel" name="nivel">
+            <option value="">Sin indicar</option>
+            <option value="basico">Básico</option>
+            <option value="intermedio">Intermedio</option>
+            <option value="avanzado">Avanzado</option>
+            <option value="todos">Todos los niveles</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="s-distancia">Distancia en km <span class="opcional">(opcional)</span></label>
+          <input id="s-distancia" name="distancia_km" type="number" min="1" max="500" step="0.5" inputmode="decimal">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="s-lider">Líder de la salida <span class="opcional">(opcional)</span></label>
+        <input id="s-lider" name="lider" type="text" maxlength="80">
+      </div>
+      <div class="campo">
+        <label for="s-descripcion">Detalles <span class="opcional">(opcional)</span></label>
+        <textarea id="s-descripcion" name="descripcion" rows="3" maxlength="1000" placeholder="Qué llevar, ritmo, regreso aproximado…"></textarea>
+      </div>
+      <p class="panel__aviso" id="salida-mensaje" role="status" hidden></p>
+      <button class="boton boton--dorado" type="submit" id="salida-guardar">Guardar salida</button>
+    </form>
   </dialog>
 </body>
 </html>
