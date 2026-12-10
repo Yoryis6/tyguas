@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TYGUAS del Páramo Colombia | Comunidad de ciclomontañismo en Usme, Bogotá</title>
+  <meta name="description" content="TYGUAS del Páramo Colombia: comunidad de ciclomontañismo de Usme, Bogotá. Salidas, rutas de páramo, seguridad en ruta y una familia que pedalea unida. Únete al grupo.">
+  <meta name="theme-color" content="#111110">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TYGUAS del Páramo Colombia">
+  <meta property="og:description" content="Más que un grupo de ciclistas, somos una familia que pedalea unida y conquista montañas.">
+  <meta property="og:image" content="/public/img/escudo.webp">
+  <meta property="og:locale" content="es_CO">
+  <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/public/img/icono-180.png">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=5">
+  <script src="/public/js/inicio.js?v=5" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- ===================== Encabezado fijo ===================== -->
+  <header class="cabecera" id="cabecera">
+    <div class="cabecera__fila">
+      <a class="marca" href="#inicio" aria-label="TYGUAS del Páramo Colombia, ir al inicio">
+        <img src="/public/img/escudo-120.webp" alt="" width="40" height="46">
+        <span class="marca__texto">TYGUAS<span class="marca__sub">del Páramo Colombia</span></span>
+      </a>
+      <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu" id="menu-boton">
+        <span class="menu-boton__barras" aria-hidden="true"></span>
+        <span class="oculto">Abrir menú</span>
+      </button>
+      <nav class="menu" id="menu" aria-label="Principal">
+        <ul>
+          <li><a href="#agenda">Agenda</a></li>
+          <li><a href="#niveles">Niveles</a></li>
+          <li><a href="#jersey">Jersey</a></li>
+          <li><a href="#seguridad">Seguridad</a></li>
+          <li><a href="#nosotros">Nosotros</a></li>
+          <li><a href="#contacto">Contacto</a></li>
+        </ul>
+        <a class="boton boton--dorado boton--chico" href="#unete">Únete</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+
+    <!-- ===================== 1. Portada ===================== -->
+    <section class="portada" id="inicio" aria-labelledby="portada-titulo">
+      <div class="portada__fondo" aria-hidden="true">
+        <svg class="portada__montanas" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path d="M0 320 L0 210 L120 150 L210 190 L330 90 L430 170 L520 120 L640 40 L760 150 L860 110 L980 180 L1090 70 L1200 160 L1300 120 L1440 190 L1440 320 Z"/>
+        </svg>
+      </div>
+      <div class="portada__contenido">
+        <div class="carrusel" id="carrusel" role="group" aria-roledescription="carrusel" aria-label="Imágenes de TYGUAS">
+          <figure class="carrusel__item es-activo">
+            <img src="/public/img/escudo.webp" alt="Escudo oficial de TYGUAS del Páramo Colombia: águila sobre el páramo, manubrio y bandera de Colombia" width="560" height="643">
+          </figure>
+          <figure class="carrusel__item">
+            <img src="/public/img/jersey-espalda.webp" alt="Jersey oficial de TYGUAS del Páramo Colombia visto de espalda" width="620" height="812" loading="lazy">
+          </figure>
+          <figure class="carrusel__item">
+            <img src="/public/img/aguila.webp" alt="Águila de páramo, símbolo de TYGUAS" width="420" height="781" loading="lazy">
+          </figure>
+        </div>
+        <h1 class="portada__titulo" id="portada-titulo">TYGUAS <span>del Páramo Colombia</span></h1>
+        <p class="portada__lema">Más que un grupo de ciclistas, somos una familia que pedalea unida, conquista montañas y deja huellas imborrables en cada camino.</p>
+
+        <div class="contador" id="contador" aria-live="polite">
+          <p class="contador__titulo">Próxima salida</p>
+          <p class="contador__detalle" id="contador-detalle">Pronto anunciaremos la próxima salida.</p>
+          <div class="contador__cifras" id="contador-cifras" hidden>
+            <div><span id="c-dias">0</span><small>días</small></div>
+            <div><span id="c-horas">0</span><small>horas</small></div>
+            <div><span id="c-min">0</span><small>min</small></div>
+            <div><span id="c-seg">0</span><small>seg</small></div>
+          </div>
+        </div>
+
+        <div class="portada__botones">
+          <a class="boton boton--dorado" href="#unete">Únete al grupo</a>
+          <a class="boton boton--borde-claro" href="#agenda">Ver agenda</a>
+        </div>
+      </div>
+      <a class="portada__bajar" href="#explorar" aria-label="Bajar a la siguiente sección"></a>
+    </section>
+
+    <!-- ===================== 2. Mosaico de accesos ===================== -->
+    <section class="mosaico" id="explorar" aria-label="Lo más consultado">
+      <article class="mosaico__item mosaico__item--jersey aparecer">
+        <p class="antetitulo">Listos para rodar</p>
+        <h2 class="titulo-grande">Agenda de salidas</h2>
+        <p>Fecha, hora, punto de encuentro, nivel y distancia de cada salida, en un solo lugar y sin buscar entre cientos de mensajes.</p>
+        <a class="boton boton--borde-oscuro" href="#agenda">Ver agenda</a>
+      </article>
+      <article class="mosaico__item mosaico__item--claro aparecer">
+        <p class="antetitulo">Para todos los niveles</p>
+        <h2 class="titulo-grande">Niveles de rodada</h2>
+        <p>Básico, intermedio o avanzado: conoce en cuál empezar y rueda con confianza desde el primer día.</p>
+        <a class="boton boton--borde-oscuro" href="#niveles">Conocer niveles</a>
+      </article>
+      <article class="mosaico__item mosaico__item--oscuro aparecer">
+        <p class="antetitulo">Nadie se queda atrás</p>
+        <h2 class="titulo-grande">Rueda seguro</h2>
+        <p>Equipo obligatorio, normas de rodada y cuidado del páramo, siempre a la mano.</p>
+        <a class="boton boton--borde-claro" href="#seguridad">Ver equipo</a>
+      </article>
+    </section>
+
+    <!-- ===================== 3. Banda con el degradado del jersey ===================== -->
+    <section class="banda" aria-labelledby="banda-titulo">
+      <div class="banda__contenido aparecer">
+        <p class="manuscrita banda__firma">Tyguas del Páramo Colombia</p>
+        <h2 class="titulo-grande" id="banda-titulo">Pedalea unida, conquista montañas</h2>
+        <p>Rodamos por las montañas y páramos de Colombia con respeto por la naturaleza y por cada compañero de ruta.</p>
+        <a class="boton boton--oscuro" href="#unete">Quiero rodar con TYGUAS</a>
+      </div>
+    </section>
+
+    <!-- ===================== 4. Jersey con puntos interactivos ===================== -->
+    <section class="seccion jersey" id="jersey" aria-labelledby="jersey-titulo">
+      <div class="contenedor jersey__rejilla">
+        <div class="jersey__imagen aparecer">
+          <img src="/public/img/jersey-espalda.webp" alt="Jersey oficial de TYGUAS del Páramo Colombia: degradado amarillo, azul y rojo con el escudo en la espalda" width="620" height="812" loading="lazy">
+          <button class="punto" type="button" style="--x: 52%; --y: 16%;" aria-expanded="false" aria-controls="punto-1"><span class="oculto">Letrero manuscrito del pecho</span></button>
+          <div class="punto__info" id="punto-1" role="tooltip" style="--x: 52%; --y: 16%;" hidden><strong>Letrero manuscrito:</strong> «Tyguas Colombia», tal como aparece en el jersey.</div>
+          <button class="punto" type="button" style="--x: 50%; --y: 37%;" aria-expanded="false" aria-controls="punto-2"><span class="oculto">Escudo oficial</span></button>
+          <div class="punto__info" id="punto-2" role="tooltip" style="--x: 50%; --y: 37%;" hidden><strong>Escudo oficial:</strong> el águila sobre el páramo, el manubrio y la bandera de Colombia.</div>
+          <button class="punto" type="button" style="--x: 10%; --y: 30%;" aria-expanded="false" aria-controls="punto-3"><span class="oculto">Manga izquierda</span></button>
+          <div class="punto__info punto__info--izquierda" id="punto-3" role="tooltip" style="--x: 10%; --y: 30%;" hidden><strong>Manga:</strong> montañas nevadas y los colores de nuestra bandera.</div>
+          <button class="punto" type="button" style="--x: 51%; --y: 76%;" aria-expanded="false" aria-controls="punto-4"><span class="oculto">Bolsillo trasero</span></button>
+          <div class="punto__info" id="punto-4" role="tooltip" style="--x: 51%; --y: 76%;" hidden><strong>Bolsillo:</strong> palmas de cera y un camino de montaña, paisaje colombiano.</div>
+        </div>
+        <div class="jersey__texto aparecer">
+          <p class="antetitulo">Indumentaria oficial</p>
+          <h2 class="titulo-grande" id="jersey-titulo">El jersey de la familia</h2>
+          <p>Amarillo, azul y rojo en degradado, como nuestra bandera. Toca los puntos de la imagen para conocer cada detalle.</p>
+          <p>Para precios, tallas y pedidos, escríbenos por WhatsApp.</p>
+          <a class="boton boton--dorado" href="https://wa.me/573057058843?text=Hola%2C%20quiero%20informaci%C3%B3n%20del%20jersey%20oficial%20de%20TYGUAS" rel="noopener" target="_blank">Pedir por WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 5. Nosotros ===================== -->
+    <section class="seccion nosotros" id="nosotros" aria-labelledby="nosotros-titulo">
+      <div class="contenedor nosotros__rejilla">
+        <div class="nosotros__imagen aparecer">
+          <img src="/public/img/aguila.webp" alt="Águila de páramo posada sobre un tronco" width="420" height="781" loading="lazy">
+        </div>
+        <div class="nosotros__texto aparecer">
+          <p class="antetitulo">Nosotros</p>
+          <h2 class="titulo-grande" id="nosotros-titulo">Una familia que pedalea unida</h2>
+          <p>TYGUAS del Páramo Colombia es una comunidad de Usme, Bogotá, que se une para compartir la pasión por el ciclomontañismo y el respeto por nuestros páramos. Hoy somos una comunidad que sale a rodar, se cuida en ruta y celebra cada montaña conquistada.</p>
+          <p class="nota-borrador">Historia, misión y valores: en revisión con los líderes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 6. Cifras ===================== -->
+    <section class="cifras" aria-label="TYGUAS en cifras">
+      <div class="cifras__caja aparecer">
+        <div class="cifra"><span class="cifra__numero" data-contar="255">255</span><span class="cifra__texto">integrantes en la comunidad</span></div>
+        <div class="cifra"><span class="cifra__numero" data-contar="3">3</span><span class="cifra__texto">niveles de rodada</span></div>
+        <div class="cifra"><span class="cifra__numero cifra__numero--texto">Usme</span><span class="cifra__texto">Bogotá, nuestra sede</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== 7. Niveles (tarjetas tipo plan) ===================== -->
+    <section class="seccion niveles" id="niveles" aria-labelledby="niveles-titulo">
+      <div class="contenedor">
+        <div class="encabezado-seccion aparecer">
+          <p class="antetitulo">¿En qué nivel empiezo?</p>
+          <h2 class="titulo-grande" id="niveles-titulo">Niveles de rodada</h2>
+        </div>
+        <div class="niveles__rejilla">
+          <article class="nivel aparecer">
+            <h3>Básico</h3>
+            <p class="nivel__frase">Para quienes empiezan a rodar en montaña.</p>
+            <ul>
+              <li>Recorridos cortos y a ritmo de grupo</li>
+              <li>Acompañamiento de un líder de ruta</li>
+              <li>Ideal para ganar confianza</li>
+            </ul>
+            <a class="boton boton--oscuro" href="#unete">Quiero unirme</a>
+          </article>
+          <article class="nivel nivel--destacado aparecer">
+            <h3>Intermedio</h3>
+            <p class="nivel__frase">Para quienes ya ruedan con regularidad.</p>
+            <ul>
+              <li>Más distancia y desnivel</li>
+              <li>Terreno técnico moderado</li>
+              <li>Salidas dominicales y nocturnas</li>
+            </ul>
+            <a class="boton boton--dorado" href="#unete">Quiero unirme</a>
+          </article>
+          <article class="nivel aparecer">
+            <h3>Avanzado</h3>
+            <p class="nivel__frase">Para quienes buscan travesías exigentes.</p>
+            <ul>
+              <li>Travesías largas de páramo</li>
+              <li>Ascensos fuertes y terreno técnico</li>
+              <li>Buena condición física y mecánica básica</li>
+            </ul>
+            <a class="boton boton--oscuro" href="#unete">Quiero unirme</a>
+          </article>
+        </div>
+        <p class="nota-borrador centrado">Requisitos de cada nivel: en revisión con los líderes.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 8. Agenda ===================== -->
+    <section class="seccion agenda" id="agenda" aria-labelledby="agenda-titulo">
+      <div class="contenedor">
+        <div class="encabezado-seccion aparecer">
+          <p class="antetitulo">Agenda</p>
+          <h2 class="titulo-grande" id="agenda-titulo">Próximas salidas</h2>
+        </div>
+        <div class="agenda__lista" id="agenda-lista" aria-live="polite">
+          <p class="agenda__vacia">Pronto publicaremos las próximas salidas. Mientras tanto, entérate en el grupo de WhatsApp.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 9. Seguridad ===================== -->
+    <section class="seccion seguridad" id="seguridad" aria-labelledby="seguridad-titulo">
+      <div class="contenedor">
+        <div class="encabezado-seccion aparecer">
+          <p class="antetitulo">Seguridad en ruta</p>
+          <h2 class="titulo-grande" id="seguridad-titulo">Equipo obligatorio</h2>
+        </div>
+        <ul class="equipo">
+          <li class="equipo__item aparecer">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30a18 18 0 0 1 36 0v4H6z M10 34h28" /></svg>
+            <h3>Casco</h3>
+            <p>Siempre puesto y bien ajustado, en toda la salida.</p>
+          </li>
+          <li class="equipo__item aparecer">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 8h12l-2 10h-8z M24 18v6 M12 32l-6 4 M36 32l6 4 M24 30v12" /></svg>
+            <h3>Luces</h3>
+            <p>Delantera y trasera, sobre todo en las salidas nocturnas.</p>
+          </li>
+          <li class="equipo__item aparecer">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 4h8v6h-8z M16 10h16v34H16z M16 22h16" /></svg>
+            <h3>Hidratación</h3>
+            <p>Agua suficiente para toda la ruta y algo de comer.</p>
+          </li>
+          <li class="equipo__item aparecer">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6a18 18 0 1 0 0.1 0z M24 16a8 8 0 1 0 0.1 0z M24 6v10 M24 32v10 M6 24h10 M32 24h10" /></svg>
+            <h3>Kit de despinche</h3>
+            <p>Neumático de repuesto o parches, bomba y herramienta básica.</p>
+          </li>
+        </ul>
+        <p class="seguridad__paramo aparecer">Cuidamos el páramo: no dejamos basura, no salimos del sendero y respetamos la fauna y los frailejones.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 10. Únete ===================== -->
+    <section class="unete" id="unete" aria-labelledby="unete-titulo">
+      <div class="contenedor unete__rejilla aparecer">
+        <div>
+          <p class="antetitulo">Únete al grupo</p>
+          <h2 class="titulo-grande" id="unete-titulo">Tu próxima montaña te espera</h2>
+          <p>Escríbenos por WhatsApp y te contamos cómo empezar. Muy pronto podrás inscribirte aquí mismo con tus datos y tu contacto de emergencia, que solo verán los líderes del grupo.</p>
+        </div>
+        <div class="unete__acciones">
+          <a class="boton boton--dorado boton--grande" href="https://wa.me/573057058843?text=Hola%2C%20quiero%20unirme%20a%20TYGUAS%20del%20P%C3%A1ramo" rel="noopener" target="_blank">Quiero unirme por WhatsApp</a>
+          <a class="boton boton--borde-claro" href="https://www.facebook.com/profile.php?id=61580684468055" rel="noopener" target="_blank">Síguenos en Facebook</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== Pie de página ===================== -->
+  <footer class="pie" id="contacto">
+    <div class="contenedor pie__rejilla">
+      <div class="pie__marca">
+        <img src="/public/img/escudo-120.webp" alt="Escudo de TYGUAS del Páramo Colombia" width="96" height="110" loading="lazy">
+        <p class="manuscrita">Tyguas del Páramo Colombia</p>
+      </div>
+      <div>
+        <h2>Contacto</h2>
+        <ul class="pie__lista">
+          <li>Usme · Bogotá, Colombia</li>
+          <li><a href="https://wa.me/573057058843" rel="noopener" target="_blank">WhatsApp +57 305 705 8843</a></li>
+          <li><a href="https://www.facebook.com/profile.php?id=61580684468055" rel="noopener" target="_blank">Facebook</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Explora</h2>
+        <ul class="pie__lista">
+          <li><a href="#agenda">Agenda de salidas</a></li>
+          <li><a href="#niveles">Niveles de rodada</a></li>
+          <li><a href="#jersey">Jersey oficial</a></li>
+          <li><a href="#seguridad">Seguridad</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Aliados</h2>
+        <p>¿Tienes un taller, tienda o marca y quieres apoyar a TYGUAS? Escríbenos y te contamos cómo ser aliado.</p>
+      </div>
+    </div>
+    <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · Sitio desarrollado por Infinity Systems</p>
+  </footer>
+
+  <a class="subir" href="#inicio" id="subir" aria-label="Volver arriba"></a>
+</body>
+</html>
