@@ -437,6 +437,31 @@
     listo.focus({ preventScroll: true });
   }
 
+  // Borra todo lo escrito (también la cuenta de Google o Microsoft) para que nadie más lo vea
+  function borrarTodo() {
+    form.reset();
+    if (tokenCuenta) quitarCuenta();
+    hayCambios = false;
+  }
+
+  // «Unirme al grupo»: el enlace abre WhatsApp en otra pestaña (target="_blank"; en el celular
+  // va directo a la app) y esta pestaña borra los datos y vuelve al inicio. Se usa replace()
+  // para que «Atrás» no regrese a la confirmación con el formulario.
+  botonGrupo.addEventListener("click", function () {
+    if (botonGrupo.hidden || !ENLACE_GRUPO.test(botonGrupo.href)) return;
+    borrarTodo();
+    window.setTimeout(function () { window.location.replace("/"); }, 400);
+  });
+
+  // «Volver al inicio» de la confirmación: también borra los datos y no deja volver atrás
+  listo.querySelectorAll('a[href="/"]:not(#boton-grupo)').forEach(function (a) {
+    a.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      borrarTodo();
+      window.location.replace("/");
+    });
+  });
+
   // ---------- Inscribirse con Google o Microsoft (opcional) ----------
   var atajo = document.getElementById("atajo-cuenta");
   var conectada = document.getElementById("cuenta-conectada");
