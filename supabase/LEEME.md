@@ -42,6 +42,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 5. `20261210210000_rol_pendiente_con_google.sql` (el rol pendiente se aplica solo al entrar con Google o Microsoft)
 6. `20261210220000_agenda.sql` (agenda de salidas editable desde el panel)
 7. `20261210230000_textos.sql` (textos del sitio editables desde el panel)
+8. `20261210240000_textos_directos_y_medios.sql` (textos sin aprobación, fotos y videos del sitio y flyer de cada salida; crea la carpeta «medios» en Storage)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y

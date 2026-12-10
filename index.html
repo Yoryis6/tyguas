@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=12">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=13">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=12" defer></script>
+  <script src="/public/js/inicio.js?v=13" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -54,6 +54,12 @@
         <svg class="portada__montanas" viewBox="0 0 1440 320" preserveAspectRatio="none">
           <path d="M0 320 L0 210 L120 150 L210 190 L330 90 L430 170 L520 120 L640 40 L760 150 L860 110 L980 180 L1090 70 L1200 160 L1300 120 L1440 190 L1440 320 Z"/>
         </svg>
+      </div>
+      <!-- Foto y video de fondo que suben los líderes en /panel → Textos y fotos (data-medio es la
+           clave en la tabla «medios»); public/js/inicio.js los pone y muestra el contenedor -->
+      <div class="portada__medio" aria-hidden="true">
+        <div class="portada__capa" data-medio="portada_foto" hidden></div>
+        <div class="portada__capa" data-medio="portada_video" hidden></div>
       </div>
       <div class="portada__contenido">
         <div class="carrusel" id="carrusel" role="group" aria-roledescription="carrusel" aria-label="Imágenes de TYGUAS">
@@ -153,7 +159,7 @@
     <section class="seccion nosotros" id="nosotros" aria-labelledby="nosotros-titulo">
       <div class="contenedor nosotros__rejilla">
         <div class="nosotros__imagen aparecer">
-          <img src="/public/img/aguila.webp" alt="Águila de páramo posada sobre un tronco" width="420" height="781" loading="lazy">
+          <img src="/public/img/aguila.webp" alt="Águila de páramo posada sobre un tronco" width="420" height="781" loading="lazy" data-medio="nosotros_foto">
         </div>
         <div class="nosotros__texto aparecer">
           <p class="antetitulo">Nosotros</p>
@@ -198,6 +204,7 @@
         </div>
         <div class="niveles__rejilla">
           <article class="nivel aparecer">
+            <div class="nivel__foto" data-medio="nivel_basico_foto" hidden></div>
             <h3>Básico</h3>
             <p class="nivel__frase" data-texto="nivel_basico_frase">Para quienes empiezan a rodar en montaña.</p>
             <ul data-texto="nivel_basico_lista" data-formato="lista">
@@ -208,6 +215,7 @@
             <a class="boton boton--oscuro" href="#unete">Quiero unirme</a>
           </article>
           <article class="nivel nivel--destacado aparecer">
+            <div class="nivel__foto" data-medio="nivel_intermedio_foto" hidden></div>
             <h3>Intermedio</h3>
             <p class="nivel__frase" data-texto="nivel_intermedio_frase">Para quienes ya ruedan con regularidad.</p>
             <ul data-texto="nivel_intermedio_lista" data-formato="lista">
@@ -218,6 +226,7 @@
             <a class="boton boton--dorado" href="#unete">Quiero unirme</a>
           </article>
           <article class="nivel aparecer">
+            <div class="nivel__foto" data-medio="nivel_avanzado_foto" hidden></div>
             <h3>Avanzado</h3>
             <p class="nivel__frase" data-texto="nivel_avanzado_frase">Para quienes buscan travesías exigentes.</p>
             <ul data-texto="nivel_avanzado_lista" data-formato="lista">

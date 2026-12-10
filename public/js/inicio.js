@@ -164,6 +164,23 @@
       fecha.className = "salida__fecha";
       fecha.textContent = formatoFecha.format(fechaColombia(s.fecha));
 
+      // Flyer o foto de la salida (si la subieron en el panel); al tocarla se abre completa
+      var urlFlyer = urlMedio(s.flyer_ruta);
+      if (urlFlyer) {
+        var enlace = document.createElement("a");
+        enlace.className = "salida__flyer";
+        enlace.href = urlFlyer;
+        enlace.target = "_blank";
+        enlace.rel = "noopener";
+        var flyer = document.createElement("img");
+        flyer.src = urlFlyer;
+        flyer.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
+        flyer.loading = "lazy";
+        flyer.decoding = "async";
+        enlace.appendChild(flyer);
+        tarjeta.append(enlace);
+      }
+
       var titulo = document.createElement("h3");
       titulo.textContent = s.titulo;
       tarjeta.append(fecha, titulo);
@@ -232,7 +249,7 @@
     var config = window.TYGUAS_CONFIG || {};
     if (!config.supabaseUrl || !config.supabaseClavePublica) return Promise.reject(new Error("sin-config"));
     var desde = new Date(Date.now() - 6 * 3600000).toISOString();
-    return fetch(config.supabaseUrl + "/rest/v1/salidas?select=titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado" +
+    return fetch(config.supabaseUrl + "/rest/v1/salidas?select=titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt" +
       "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=12", {
       headers: { apikey: config.supabaseClavePublica, Authorization: "Bearer " + config.supabaseClavePublica }
     }).then(function (r) {
@@ -322,6 +339,75 @@
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (filas) { if (Array.isArray(filas)) aplicarTextos(filas); })
         .catch(function () { /* Sin conexión se quedan los textos que trae la página. */ });
+    }
+  }
+
+  // ---------- Fotos y videos que suben los líderes (/panel → Textos y fotos) ----------
+  // Se guardan en la carpeta pública «medios» de Supabase. Solo se aceptan rutas con el formato
+  // que permite la base (carpeta, nombre en minúsculas y extensión de foto o video).
+  var RUTA_MEDIO = /^(secciones|salidas)\/[a-z0-9_-]{3,80}\.(webp|jpg|jpeg|png|mp4|webm)$/;
+  function urlMedio(ruta) {
+    var config = window.TYGUAS_CONFIG || {};
+    if (!config.supabaseUrl || !RUTA_MEDIO.test(ruta || "")) return "";
+    return config.supabaseUrl + "/storage/v1/object/public/medios/" + ruta;
+  }
+
+  function ponerMedio(el, ruta, alt) {
+    var url = urlMedio(ruta);
+    if (!url) return;
+    if (el.tagName === "IMG") {
+      // Foto que reemplaza una imagen de la página (por ejemplo, el águila de Nosotros)
+      el.removeAttribute("width");
+      el.removeAttribute("height");
+      el.src = url;
+      el.alt = alt || "";
+      if (el.parentElement) el.parentElement.classList.add("con-foto");
+      return;
+    }
+    el.replaceChildren();
+    if (/\.(mp4|webm)$/.test(ruta)) {
+      var video = document.createElement("video");
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("aria-hidden", "true");
+      video.src = url;
+      // Con «reducir movimiento» el video no arranca solo (queda la foto de fondo, si hay)
+      if (!reducirMovimiento) {
+        video.autoplay = true;
+        video.addEventListener("canplay", function () { video.play().catch(function () {}); }, { once: true });
+      }
+      el.appendChild(video);
+      if (reducirMovimiento) return; // no se muestra el video quieto encima de la foto
+    } else {
+      var img = document.createElement("img");
+      img.src = url;
+      img.alt = alt || "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      el.appendChild(img);
+    }
+    el.hidden = false;
+  }
+
+  if (document.querySelector("[data-medio]")) {
+    var configMedios = window.TYGUAS_CONFIG || {};
+    if (configMedios.supabaseUrl && configMedios.supabaseClavePublica) {
+      fetch(configMedios.supabaseUrl + "/rest/v1/medios?select=clave,ruta,alt&ruta=not.is.null", {
+        headers: { apikey: configMedios.supabaseClavePublica, Authorization: "Bearer " + configMedios.supabaseClavePublica }
+      })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (filas) {
+          if (!Array.isArray(filas)) return;
+          filas.forEach(function (f) {
+            if (!f || typeof f.clave !== "string") return;
+            document.querySelectorAll('[data-medio="' + f.clave.replace(/[^a-z_]/g, "") + '"]').forEach(function (el) {
+              ponerMedio(el, f.ruta, typeof f.alt === "string" ? f.alt : "");
+            });
+          });
+        })
+        .catch(function () { /* Sin conexión se quedan las imágenes que trae la página. */ });
     }
   }
 

@@ -203,6 +203,14 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 }
 /* Silueta de montañas de páramo en la base de la portada */
 .portada__montanas { position: absolute; bottom: 0; left: 0; width: 100%; height: 32%; fill: var(--negro); opacity: 0.9; }
+/* Foto y video de fondo que suben los líderes: atenuados y con sombra abajo para que el
+   nombre, el lema y el contador se sigan leyendo en blanco */
+.portada__medio { position: absolute; inset: 0; }
+.portada__capa { position: absolute; inset: 0; }
+.portada__capa img,
+.portada__capa video { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }
+.portada__medio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(17 17 16 / 0.35) 0%, rgb(17 17 16 / 0.15) 45%, var(--negro) 100%); }
+.portada__capa[hidden] { display: none; }
 
 .portada__contenido { position: relative; max-width: 860px; }
 
@@ -305,6 +313,9 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .nosotros__rejilla { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .nosotros__imagen { background: var(--verde-paramo); display: grid; place-items: end center; padding: 2.5rem 1rem 0; }
 .nosotros__imagen img { max-height: 440px; width: auto; }
+/* Con foto subida desde el panel: la foto llena el recuadro (sin el fondo verde del águila) */
+.nosotros__imagen.con-foto { padding: 0; background: none; }
+.nosotros__imagen.con-foto img { width: 100%; max-height: 520px; object-fit: cover; }
 /* Misión, visión y valores (se editan en /panel → Textos y aparecen al publicarse) */
 .nosotros__bloque { margin-top: 1.5rem; }
 .nosotros__bloque h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.4rem; }
@@ -335,6 +346,10 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .niveles__rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; align-items: stretch; }
 .nivel { border: 1px solid #ddd; padding: 2.5rem 2rem; text-align: center; display: flex; flex-direction: column; }
 .nivel h3 { font-size: 1.8rem; font-weight: 800; }
+/* Foto de cada nivel (opcional, desde el panel): de borde a borde arriba de la tarjeta */
+.nivel__foto { margin: -2.5rem -2rem 1.5rem; aspect-ratio: 16 / 10; overflow: hidden; background: var(--verde-paramo); }
+.nivel__foto img { width: 100%; height: 100%; object-fit: cover; }
+.nivel__foto[hidden] { display: none; }
 .nivel__frase { color: var(--verde-musgo); }
 .nivel ul { list-style: none; padding: 0; margin: 0 0 2rem; flex: 1; }
 .nivel li { padding: 0.55rem 0; border-bottom: 1px solid #eee; }
@@ -351,6 +366,10 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .salida { background: #fff; border-top: 4px solid var(--dorado); padding: 1.8rem; }
 .salida__fecha { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--verde-musgo); }
 .salida h3 { font-size: 1.4rem; margin-top: 0.4rem; }
+/* Flyer de la salida: completo (sin recortar el texto del flyer) sobre fondo negro */
+.salida__flyer { display: block; margin: -1.8rem -1.8rem 1.2rem; background: var(--negro); }
+.salida__flyer img { display: block; width: 100%; max-height: 380px; object-fit: contain; }
+.salida--cancelada .salida__flyer img { filter: grayscale(1); }
 .salida dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 1rem 0 0; font-size: 0.95rem; }
 .salida dt { font-weight: 700; }
 .salida dd { margin: 0; }
@@ -566,6 +585,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .ficha__datos dl { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr; gap: 0.35rem 1rem; margin: 0; font-size: 0.9rem; }
 .ficha__datos dt { font-weight: 600; color: #4a4a46; }
 .ficha__datos dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Panel: fotos, videos y flyers ---------- */
+/* Vista previa de lo que está puesto (o del archivo elegido), sin ocupar toda la ventana */
+.medio__vista { margin-bottom: 1rem; padding: 0.6rem; background: var(--hueso); text-align: center; }
+.medio__vista img,
+.medio__vista video { max-width: 100%; max-height: 260px; margin-inline: auto; }
+.medio__vista .formulario__nota { margin: 0; }
+/* Grupo del flyer dentro del formulario de la salida, separado con una línea fina */
+.salida__flyer-campos { border: 0; border-top: 1px solid #e1e3da; padding: 1rem 0 0; margin: 1rem 0; }
+.salida__flyer-campos legend { font-weight: 700; padding: 0; }
 
 /* ---------- Panel: editar textos del sitio ---------- */
 /* Contador de caracteres; en rojo cuando se pasa del máximo que acepta la base */

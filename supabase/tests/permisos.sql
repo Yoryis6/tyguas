@@ -579,51 +579,44 @@ select 'La salida borrada ya no está y cada cambio quedó en el registro',
               where accion = 'agenda' and detalle->>'titulo' like 'PRUEBA-SALIDA%') >= 5
        then 'OK' else 'FALLA' end, '';
 
--- ===================================================== Textos del sitio
+-- ===================================================== Textos del sitio (se guardan publicados)
 -- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
--- Datos de prueba sobre dos bloques reales (todo se deshace al final).
+-- Datos de prueba sobre bloques reales (todo se deshace al final).
 select pg_temp.salir();
-update public.textos set publicado = 'PRUEBA-PUBLICADO', borrador = null where clave = 'banda_titulo';
-update public.textos set publicado = null, borrador = 'PRUEBA-BORRADOR' where clave = 'banda_texto';
+update public.textos set publicado = 'PRUEBA-PUBLICADO' where clave = 'banda_titulo';
+update public.textos set publicado = null where clave = 'banda_texto';
 
 select pg_temp.visitante();
 insert into r (prueba, resultado, detalle)
-select 'El visitante SÍ ve un texto publicado', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+select 'El visitante SÍ ve un texto guardado', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
 from public.textos where clave = 'banda_titulo' and publicado = 'PRUEBA-PUBLICADO';
-select pg_temp.sin_lectura('El visitante NO ve los textos sin publicar',
+select pg_temp.sin_lectura('El visitante NO ve los bloques sin texto guardado',
   'select count(*) from public.textos where clave = ''banda_texto''');
-select pg_temp.sin_lectura('El visitante NO lee los borradores',
-  'select count(borrador) from public.textos');
-select pg_temp.sin_lectura('El visitante NO ve quién publicó',
+select pg_temp.sin_lectura('El visitante NO ve quién cambió los textos',
   'select count(publicado_por) from public.textos');
 select pg_temp.sin_escritura('El visitante NO cambia textos directo',
   'update public.textos set publicado = ''HACKEADO'' where clave = ''banda_titulo''');
-select pg_temp.sin_escritura('El visitante NO guarda borradores',
+select pg_temp.sin_escritura('El visitante NO guarda textos',
   'select public.guardar_texto(''banda_texto'', ''HACKEADO'')');
-select pg_temp.sin_escritura('El visitante NO publica textos',
-  'select public.publicar_texto(''banda_texto'')');
+select pg_temp.sin_escritura('El visitante NO vuelve textos al original',
+  'select public.retirar_texto(''banda_titulo'')');
 
 select pg_temp.salir();
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
 select pg_temp.sin_lectura('Una persona con sesión sin rol NO ve los textos del panel',
   'select count(*) from public.textos where clave in (''banda_titulo'', ''banda_texto'')');
-select pg_temp.debe_fallar('Una persona con sesión sin rol NO guarda borradores',
+select pg_temp.debe_fallar('Una persona con sesión sin rol NO guarda textos',
   'select public.guardar_texto(''banda_texto'', ''HACKEADO'')');
-select pg_temp.debe_fallar('Una persona con sesión sin rol NO publica textos',
-  'select public.publicar_texto(''banda_texto'')');
 
 select pg_temp.salir();
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
-insert into r (prueba, resultado, detalle)
-select 'El asistente SÍ ve los borradores', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
-from public.textos where clave = 'banda_texto' and borrador = 'PRUEBA-BORRADOR';
-select pg_temp.con_permiso('El asistente SÍ guarda un borrador',
+select pg_temp.con_permiso('El asistente SÍ guarda un texto (queda en el sitio)',
   'select public.guardar_texto(''banda_texto'', ''  PRUEBA asistente  '')');
-select pg_temp.debe_fallar('El asistente NO publica textos',
-  'select public.publicar_texto(''banda_texto'')');
-select pg_temp.debe_fallar('El asistente NO vuelve al texto original',
-  'select public.retirar_texto(''banda_titulo'')');
-select pg_temp.sin_escritura('El asistente NO cambia lo publicado directo',
+select pg_temp.debe_fallar('El asistente NO cambia la misión (solo administradores)',
+  'select public.guardar_texto(''nosotros_mision'', ''PRUEBA intruso'')');
+select pg_temp.debe_fallar('El asistente NO vuelve la historia al original (solo administradores)',
+  'select public.retirar_texto(''nosotros_historia'')');
+select pg_temp.sin_escritura('El asistente NO cambia textos directo',
   'update public.textos set publicado = ''HACKEADO'' where clave = ''banda_titulo''');
 select pg_temp.debe_fallar('NO se guarda un texto más largo que su máximo',
   'select public.guardar_texto(''nivel_basico_frase'', repeat(''x'', 151))');
@@ -632,44 +625,117 @@ select pg_temp.debe_fallar('NO se guarda una cifra con letras',
 select pg_temp.debe_fallar('NO se guarda un texto de una línea con saltos de línea',
   'select public.guardar_texto(''banda_titulo'', E''uno\ndos'')');
 select pg_temp.debe_fallar('NO se guarda una lista de más de 15 puntos',
-  'select public.guardar_texto(''nosotros_valores'', repeat(E''valor\n'', 16))');
+  'select public.guardar_texto(''nivel_basico_lista'', repeat(E''punto\n'', 16))');
 select pg_temp.debe_fallar('NO se guarda un texto que no existe',
   'select public.guardar_texto(''no_existe'', ''hola'')');
 select pg_temp.con_permiso('El asistente SÍ guarda una lista (se quitan las líneas en blanco)',
-  'select public.guardar_texto(''nosotros_valores'', E''PRUEBA uno\n\n\nPRUEBA dos'')');
+  'select public.guardar_texto(''nivel_basico_lista'', E''PRUEBA uno\n\n\nPRUEBA dos'')');
 
 select pg_temp.salir();
-insert into r (prueba, resultado, detalle)
-select 'El borrador quedó limpio y lo publicado no cambió',
-  case when (select borrador from public.textos where clave = 'banda_texto') = 'PRUEBA asistente'
-        and (select publicado from public.textos where clave = 'banda_texto') is null
-        and (select borrador from public.textos where clave = 'nosotros_valores') = E'PRUEBA uno\nPRUEBA dos'
-       then 'OK' else 'FALLA' end, '';
-
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- administrador
-select pg_temp.con_permiso('El administrador SÍ publica un borrador',
-  'select public.publicar_texto(''banda_texto'')');
-select pg_temp.debe_fallar('NO se publica si no hay borrador',
-  'select public.publicar_texto(''banda_texto'')');
-select pg_temp.con_permiso('El administrador SÍ vuelve al texto original',
+select pg_temp.con_permiso('El administrador SÍ cambia la misión',
+  'select public.guardar_texto(''nosotros_mision'', ''PRUEBA misión'')');
+select pg_temp.con_permiso('El administrador SÍ vuelve un texto al original',
   'select public.retirar_texto(''banda_titulo'')');
 
 select pg_temp.salir();
 insert into r (prueba, resultado, detalle)
-select 'Lo publicado quedó en el sitio y el texto retirado volvió al original',
+select 'Los textos quedaron en el sitio, limpios y con quién los cambió',
   case when (select publicado from public.textos where clave = 'banda_texto') = 'PRUEBA asistente'
-        and (select borrador from public.textos where clave = 'banda_texto') is null
-        and (select publicado_por from public.textos where clave = 'banda_texto') = '00000000-0000-0000-0000-00000000c0a1'
+        and (select publicado_por from public.textos where clave = 'banda_texto') = '00000000-0000-0000-0000-00000000c0c3'
+        and (select publicado from public.textos where clave = 'nivel_basico_lista') = E'PRUEBA uno\nPRUEBA dos'
+        and (select publicado from public.textos where clave = 'nosotros_mision') = 'PRUEBA misión'
         and (select publicado from public.textos where clave = 'banda_titulo') is null
        then 'OK' else 'FALLA' end, '';
 insert into r (prueba, resultado, detalle)
-select 'Guardar, publicar y retirar quedaron en el registro con quién lo hizo',
-  case when count(*) filter (where detalle->>'operacion' = 'guardar' and usuario_id = '00000000-0000-0000-0000-00000000c0c3') >= 2
-        and count(*) filter (where detalle->>'operacion' = 'publicar' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
-        and count(*) filter (where detalle->>'operacion' = 'retirar' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
+select 'Cada cambio de texto quedó en el registro con quién lo hizo',
+  case when count(*) filter (where detalle->>'operacion' = 'guardar' and usuario_id = '00000000-0000-0000-0000-00000000c0c3') = 2
+        and count(*) filter (where detalle->>'operacion' = 'guardar' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
+        and count(*) filter (where detalle->>'operacion' = 'original' and usuario_id = '00000000-0000-0000-0000-00000000c0a1') = 1
        then 'OK' else 'FALLA' end, count(*) || ' registros'
 from public.registro_cambios
-where accion = 'texto' and detalle->>'clave' in ('banda_texto', 'banda_titulo', 'nosotros_valores');
+where accion = 'texto' and detalle->>'clave' in ('banda_texto', 'banda_titulo', 'nivel_basico_lista', 'nosotros_mision');
+
+-- ===================================================== Fotos, videos y flyers (carpeta «medios»)
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'La carpeta medios es pública para ver, con límite de 25 MB y solo fotos y videos',
+  case when public and file_size_limit = 26214400
+        and allowed_mime_types @> array['image/webp', 'video/mp4']
+        and not (allowed_mime_types && array['text/html', 'image/svg+xml', 'application/javascript'])
+       then 'OK' else 'FALLA' end, ''
+from storage.buckets where id = 'medios';
+-- Archivos de prueba como si ya estuvieran subidos
+insert into storage.objects (bucket_id, name) values
+  ('medios', 'secciones/prueba-foto.webp'), ('medios', 'salidas/prueba-flyer.webp');
+
+select pg_temp.visitante();
+select pg_temp.sin_escritura('El visitante NO sube archivos',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''secciones/intruso.webp'')');
+select pg_temp.sin_lectura('El visitante NO lista los archivos de la carpeta',
+  'select count(*) from storage.objects where bucket_id = ''medios''');
+select pg_temp.sin_escritura('El visitante NO pone fotos en el sitio',
+  'select public.guardar_medio(''nosotros_foto'', ''secciones/prueba-foto.webp'', ''PRUEBA intruso'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO sube archivos',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''secciones/intruso.webp'')');
+select pg_temp.debe_fallar('Una persona con sesión sin rol NO pone fotos en el sitio',
+  'select public.guardar_medio(''nosotros_foto'', ''secciones/prueba-foto.webp'', ''PRUEBA intruso'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
+select pg_temp.con_permiso('El asistente SÍ sube un archivo a secciones/',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''secciones/prueba-asistente.webp'')');
+select pg_temp.sin_escritura('Nadie sube archivos fuera de secciones/ y salidas/',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''otra/prueba.webp'')');
+select pg_temp.debe_fallar('NO se pone en el sitio un archivo que no se subió',
+  'select public.guardar_medio(''nosotros_foto'', ''secciones/no-existe.webp'', ''PRUEBA foto'')');
+select pg_temp.debe_fallar('NO se pone una foto donde va un video',
+  'select public.guardar_medio(''portada_video'', ''secciones/prueba-foto.webp'', '''')');
+select pg_temp.debe_fallar('NO se pone una foto sin describirla',
+  'select public.guardar_medio(''nosotros_foto'', ''secciones/prueba-foto.webp'', '''')');
+select pg_temp.debe_fallar('NO se acepta una ruta fuera de la carpeta',
+  'select public.guardar_medio(''nosotros_foto'', ''../otra/prueba.webp'', ''PRUEBA foto'')');
+select pg_temp.con_permiso('El asistente SÍ pone una foto en Nosotros',
+  'select public.guardar_medio(''nosotros_foto'', ''secciones/prueba-foto.webp'', ''PRUEBA el grupo en ruta'')');
+
+select pg_temp.salir();
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve la foto puesta en Nosotros', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.medios where clave = 'nosotros_foto' and ruta = 'secciones/prueba-foto.webp';
+select pg_temp.sin_lectura('El visitante NO ve quién puso las fotos',
+  'select count(actualizado_por) from public.medios');
+select pg_temp.sin_escritura('El visitante NO cambia fotos directo',
+  'update public.medios set ruta = null where clave = ''nosotros_foto''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
+select pg_temp.con_permiso('El asistente SÍ quita una foto del sitio',
+  'select public.quitar_medio(''nosotros_foto'')');
+select pg_temp.debe_fallar('NO se guarda una salida con un flyer que no se subió',
+  'insert into public.salidas (titulo, fecha, flyer_ruta, flyer_alt) values (''PRUEBA-FLYER-MAL'', now() + interval ''6 days'', ''salidas/no-existe.webp'', ''PRUEBA'')');
+select pg_temp.debe_fallar('NO se guarda una salida con un flyer fuera de su carpeta',
+  'insert into public.salidas (titulo, fecha, flyer_ruta, flyer_alt) values (''PRUEBA-FLYER-MAL'', now() + interval ''6 days'', ''secciones/prueba-foto.webp'', ''PRUEBA'')');
+select pg_temp.con_permiso('El asistente SÍ crea una salida con flyer',
+  'insert into public.salidas (titulo, fecha, flyer_ruta, flyer_alt) values (''PRUEBA-SALIDA-FLYER'', now() + interval ''6 days'', ''salidas/prueba-flyer.webp'', ''PRUEBA flyer de la salida'')');
+
+select pg_temp.salir();
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve el flyer de una salida publicada', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.salidas where titulo = 'PRUEBA-SALIDA-FLYER' and flyer_ruta = 'salidas/prueba-flyer.webp';
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Poner y quitar la foto quedó en el registro y la foto ya no está',
+  case when (select ruta from public.medios where clave = 'nosotros_foto') is null
+        and (select count(*) from public.registro_cambios
+              where accion = 'medio' and detalle->>'clave' = 'nosotros_foto'
+                and usuario_id = '00000000-0000-0000-0000-00000000c0c3') = 2
+       then 'OK' else 'FALLA' end, '';
 
 -- ===================================================== Resultado
 select pg_temp.salir();

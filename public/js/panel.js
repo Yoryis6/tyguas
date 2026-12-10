@@ -743,7 +743,8 @@
   var NIVEL_SALIDA = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
   var ESTADO_SALIDA = { publicada: "Publicada", borrador: "Borrador", cancelada: "Cancelada" };
   var CLASE_ESTADO_SALIDA = { publicada: "aprobado", borrador: "pendiente", cancelada: "rechazado" };
-  var COLUMNAS_SALIDA = "id,titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado";
+  var COLUMNAS_SALIDA = "id,titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
+  var flyerActual = null; // ruta del flyer de la salida que se está editando
 
   // De la fecha guardada (con zona) al formato del campo «datetime-local», en hora de Colombia
   var partesBogota = new Intl.DateTimeFormat("en-CA", {
@@ -812,6 +813,10 @@
   function abrirSalida(s) {
     formSalida.reset();
     salidaActual = s ? s.id : null;
+    flyerActual = s && s.flyer_ruta ? s.flyer_ruta : null;
+    vistaPrevia($("salida-flyer-vista"), flyerActual ? urlPublica(flyerActual) : "", false, s ? s.flyer_alt : "");
+    $("s-flyer-alt").value = s && s.flyer_alt ? s.flyer_alt : "";
+    $("s-flyer-quitar-caja").hidden = !flyerActual;
     $("salida-titulo-dialogo").textContent = s ? "Editar salida" : "Nueva salida";
     $("salida-mensaje").hidden = true;
     var el = formSalida.elements;
@@ -839,6 +844,11 @@
   }
 
   $("salida-nueva").addEventListener("click", function () { abrirSalida(null); });
+  // Vista previa del flyer elegido antes de guardar
+  $("s-flyer").addEventListener("change", function () {
+    var archivo = this.files && this.files[0];
+    if (archivo) vistaPrevia($("salida-flyer-vista"), URL.createObjectURL(archivo), false, "");
+  });
   $("salida-cerrar").addEventListener("click", function () { dialogoSalida.close(); });
   $("agenda-recargar").addEventListener("click", cargarAgenda);
   $("agenda-pasadas").addEventListener("change", cargarAgenda);
@@ -868,13 +878,36 @@
       lider: el.lider.value.trim() || null,
       descripcion: el.descripcion.value.trim() || null
     };
+    // Flyer: uno nuevo (se achica y se sube antes de guardar), quitar el actual o dejarlo igual
+    var archivoFlyer = $("s-flyer").files && $("s-flyer").files[0];
+    var quitarFlyer = $("s-flyer-quitar").checked && !archivoFlyer;
+    var altFlyer = $("s-flyer-alt").value.trim();
+    if ((archivoFlyer || (flyerActual && !quitarFlyer)) && altFlyer.length < 5) {
+      avisoSalida("Describe el flyer en pocas palabras (mínimo 5 letras)."); $("s-flyer-alt").focus(); return;
+    }
+    var anterior = flyerActual;
+    var nuevo = null;
     var guardar = $("salida-guardar");
     guardar.disabled = true; // evita el doble clic
-    var pedido = salidaActual === null
-      ? api("salidas", { metodo: "POST", cuerpo: datos })
-      : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: datos });
+    if (archivoFlyer) avisoSalida("Subiendo el flyer… no cierres esta ventana.", true);
+    var subida = archivoFlyer
+      ? achicarFoto(archivoFlyer, 2000).then(function (listo) {
+          nuevo = nombreArchivo("salidas", "flyer", listo.extension);
+          return subirArchivo(nuevo, listo.blob);
+        })
+      : Promise.resolve(null);
+    var pedido = subida.then(function () {
+      if (nuevo) { datos.flyer_ruta = nuevo; datos.flyer_alt = altFlyer; }
+      else if (quitarFlyer) { datos.flyer_ruta = null; datos.flyer_alt = null; }
+      else if (flyerActual) { datos.flyer_alt = altFlyer; }
+      return salidaActual === null
+        ? api("salidas", { metodo: "POST", cuerpo: datos })
+        : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: datos });
+    });
     pedido
       .then(function () {
+        // El flyer anterior ya no se usa: se borra de la carpeta
+        if (anterior && (nuevo || quitarFlyer)) borrarArchivo(anterior);
         dialogoSalida.close();
         var listo = datos.estado === "borrador"
           ? "Salida guardada como borrador: todavía no se ve en el sitio."
@@ -882,6 +915,7 @@
         return cargarAgenda().then(function () { avisoAgenda(listo, true); });
       })
       .catch(function (err) {
+        if (nuevo) borrarArchivo(nuevo); // la salida no se guardó: no dejar el flyer suelto
         if (err && err.message === "sin-sesion") { dialogoSalida.close(); manejarError(err); return; }
         avisoSalida(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
       })
@@ -892,15 +926,16 @@
     if (!esAdmin()) return;
     if (!window.confirm("¿Borrar la salida «" + s.titulo + "»? Si solo cambió de plan, mejor edítala y márcala como cancelada.")) return;
     api("salidas?id=eq." + s.id, { metodo: "DELETE" })
+      .then(function () { if (s.flyer_ruta) borrarArchivo(s.flyer_ruta); })
       .then(cargarAgenda)
       .then(function () { avisoAgenda("Salida borrada.", true); })
       .catch(manejarError);
   }
 
   // =================================================== Textos del sitio
-  // Cualquier líder guarda borradores (rpc/guardar_texto); solo administradores publican
-  // (rpc/publicar_texto) o vuelven al texto original (rpc/retirar_texto). La base vuelve a
-  // validar quién llama, el largo y el formato. El texto se muestra siempre con textContent.
+  // Al guardar, el texto queda publicado de una vez (rpc/guardar_texto; decisión del usuario,
+  // 2026-12-10). Historia, misión, visión y valores (solo_admin) solo los cambian
+  // administradores. La base vuelve a validar quién llama, el largo y el formato.
   var textos = [];
   var textoActual = null;
   var originales = null; // textos que trae index.html (respaldo), leídos una sola vez
@@ -913,7 +948,7 @@
     numero: "Solo el número, sin puntos ni letras."
   };
 
-  // Lee de la página de inicio el texto que se ve hoy cuando no hay nada publicado
+  // Lee de la página de inicio el texto que se ve hoy cuando no hay nada guardado
   function cargarOriginales() {
     if (originales) return Promise.resolve(originales);
     return fetch("/", { cache: "no-cache" })
@@ -951,13 +986,19 @@
     avisoTextos("");
     $("textos-recargar").disabled = true;
     return Promise.all([
-      api("textos?select=clave,seccion,etiqueta,formato,max_caracteres,ayuda,borrador,borrador_en,publicado,publicado_en&order=orden.asc"),
+      api("textos?select=clave,seccion,etiqueta,formato,max_caracteres,ayuda,solo_admin,publicado,publicado_en&order=orden.asc"),
+      api("medios?select=clave,seccion,etiqueta,tipo,ayuda,ruta,alt&order=orden.asc"),
       cargarOriginales()
     ])
-      .then(function (res) { textos = res[0] || []; pintarTextos(); })
+      .then(function (res) {
+        textos = res[0] || [];
+        medios = res[1] || [];
+        pintarTextos();
+        pintarMedios();
+      })
       .catch(function (err) {
         if (err && err.message === "sin-sesion") { manejarError(err); return; }
-        avisoTextos(err && err.paraPersona ? err.message : "No se pudieron cargar los textos.");
+        avisoTextos(err && err.paraPersona ? err.message : "No se pudieron cargar los textos y las fotos.");
       })
       .then(function () { $("textos-recargar").disabled = false; });
   }
@@ -971,6 +1012,8 @@
     return celda;
   }
 
+  function puedeEditarTexto(t) { return !t.solo_admin || esAdmin(); }
+
   function pintarTextos() {
     var cuerpo = $("textos-cuerpo");
     cuerpo.replaceChildren();
@@ -978,10 +1021,13 @@
       var tr = document.createElement("tr");
       tr.appendChild(td(t.seccion));
       tr.appendChild(td(t.etiqueta));
-      tr.appendChild(t.publicado ? chipTexto("aprobado", "Publicado") : chipTexto("inactivo", "Texto original"));
-      tr.appendChild(t.borrador ? chipTexto("pendiente", esAdmin() ? "Por publicar" : "Esperando publicación") : td("—"));
+      tr.appendChild(t.publicado ? chipTexto("aprobado", "Editado") : chipTexto("inactivo", "Texto original"));
       var acciones = document.createElement("td");
-      acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirTexto(t); }, "Editar " + t.etiqueta));
+      if (puedeEditarTexto(t)) {
+        acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirTexto(t); }, "Editar " + t.etiqueta));
+      } else {
+        acciones.textContent = "Solo administradores";
+      }
       tr.appendChild(acciones);
       cuerpo.appendChild(tr);
     });
@@ -1008,10 +1054,9 @@
     $("texto-ayuda").textContent = lineaDeAyuda(t);
     $("texto-mensaje").hidden = true;
     var area = $("texto-contenido");
-    // Empieza desde el borrador; si no hay, desde lo publicado; si no, desde el texto original
-    area.value = t.borrador || t.publicado || original;
+    area.value = t.publicado || original;
     area.rows = t.formato === "linea" || t.formato === "numero" ? 2 : 8;
-    $("texto-actual").textContent = t.publicado || original || "(Todavía no aparece en el sitio: se mostrará cuando se publique.)";
+    $("texto-actual").textContent = t.publicado || original || "(Todavía no aparece en el sitio: se mostrará cuando lo guardes.)";
     $("texto-retirar").disabled = !t.publicado;
     contarTexto();
     dialogoTexto.showModal();
@@ -1028,9 +1073,10 @@
   // Validación en el navegador con los mismos límites de la base (la base vuelve a validar)
   function validarTexto(valor) {
     var t = textoActual;
+    if (!valor) return "Escribe el texto. Si quieres el texto original, usa «Volver al texto original».";
     if (valor.length > t.max_caracteres) return "Máximo " + t.max_caracteres + " caracteres; tienes " + valor.length + ".";
     if ((t.formato === "linea" || t.formato === "numero") && valor.indexOf("\n") !== -1) return "Este texto va en una sola línea.";
-    if (t.formato === "numero" && valor && !/^\d{1,6}$/.test(valor)) return "Escribe solo el número, sin puntos ni letras.";
+    if (t.formato === "numero" && !/^\d{1,6}$/.test(valor)) return "Escribe solo el número, sin puntos ni letras.";
     if (t.formato === "lista") {
       var puntos = valor.split("\n").filter(function (l) { return l.trim(); });
       if (puntos.length > 15) return "Máximo 15 puntos; tienes " + puntos.length + ".";
@@ -1040,29 +1086,16 @@
   }
 
   function botonesTexto(activos) {
-    ["texto-guardar", "texto-publicar", "texto-retirar"].forEach(function (id) { $(id).disabled = !activos; });
-    if (activos) $("texto-retirar").disabled = !(textoActual && textoActual.publicado);
+    $("texto-guardar").disabled = !activos;
+    $("texto-retirar").disabled = !activos || !(textoActual && textoActual.publicado);
   }
 
-  function guardarTexto(publicar) {
-    var valor = $("texto-contenido").value.replace(/\r/g, "").trim();
-    var error = validarTexto(valor);
-    if (error) { avisoTexto(error); $("texto-contenido").focus(); return; }
-    if (publicar && !valor) { avisoTexto("Escribe el texto antes de publicarlo."); return; }
-    if (publicar && !window.confirm("¿Publicar «" + textoActual.etiqueta + "» en el sitio? Lo verán todos los visitantes.")) return;
-    var clave = textoActual.clave;
+  function enviarTexto(ruta, cuerpo, listo) {
     botonesTexto(false); // evita el doble clic
-    api("rpc/guardar_texto", { metodo: "POST", cuerpo: { p_clave: clave, p_contenido: valor } })
-      .then(function () {
-        return publicar ? api("rpc/publicar_texto", { metodo: "POST", cuerpo: { p_clave: clave } }) : null;
-      })
+    api(ruta, { metodo: "POST", cuerpo: cuerpo })
       .then(function () {
         dialogoTexto.close();
-        return cargarTextos().then(function () {
-          avisoTextos(publicar ? "Publicado. Ya se ve en el sitio (recarga la página de inicio para verlo)."
-            : valor ? "Borrador guardado. Un administrador debe publicarlo para que se vea en el sitio."
-            : "Borrador descartado.", true);
-        });
+        return cargarTextos().then(function () { avisoTextos(listo, true); });
       })
       .catch(function (err) {
         if (err && err.message === "sin-sesion") { dialogoTexto.close(); manejarError(err); return; }
@@ -1074,22 +1107,239 @@
   $("textos-recargar").addEventListener("click", cargarTextos);
   $("texto-cerrar").addEventListener("click", function () { dialogoTexto.close(); });
   $("texto-contenido").addEventListener("input", contarTexto);
-  formTexto.addEventListener("submit", function (ev) { ev.preventDefault(); guardarTexto(false); });
-  $("texto-publicar").addEventListener("click", function () { if (esAdmin()) guardarTexto(true); });
+  formTexto.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var valor = $("texto-contenido").value.replace(/\r/g, "").trim();
+    var error = validarTexto(valor);
+    if (error) { avisoTexto(error); $("texto-contenido").focus(); return; }
+    enviarTexto("rpc/guardar_texto", { p_clave: textoActual.clave, p_contenido: valor },
+      "Guardado. Ya se ve en el sitio (recarga la página de inicio para verlo).");
+  });
   $("texto-retirar").addEventListener("click", function () {
-    if (!esAdmin() || !textoActual || !textoActual.publicado) return;
-    if (!window.confirm("¿Quitar el texto publicado de «" + textoActual.etiqueta + "»? El sitio vuelve a mostrar el texto original.")) return;
-    botonesTexto(false);
-    api("rpc/retirar_texto", { metodo: "POST", cuerpo: { p_clave: textoActual.clave } })
-      .then(function () {
-        dialogoTexto.close();
-        return cargarTextos().then(function () { avisoTextos("Listo: el sitio volvió al texto original.", true); });
+    if (!textoActual || !textoActual.publicado) return;
+    if (!window.confirm("¿Volver al texto original de «" + textoActual.etiqueta + "»? Se pierde el texto que escribieron.")) return;
+    enviarTexto("rpc/retirar_texto", { p_clave: textoActual.clave }, "Listo: el sitio volvió al texto original.");
+  });
+
+  // =================================================== Archivos (fotos, videos y flyers)
+  // Se guardan en la carpeta pública «medios» de Supabase Storage. Las fotos se achican en el
+  // navegador (WebP, o JPG si el navegador no sabe hacer WebP) para que el sitio cargue rápido
+  // con datos móviles. Cada archivo lleva un nombre nuevo; el anterior se borra después.
+  var MAX_ORIGINAL = 30 * 1024 * 1024; // foto tal como sale del celular
+  var MAX_VIDEO = 25 * 1024 * 1024;    // mismo límite de la carpeta en Supabase
+
+  function errorPersona(texto) { var e = new Error(texto); e.paraPersona = true; return e; }
+
+  function urlPublica(ruta) { return URL_BASE + "/storage/v1/object/public/medios/" + ruta; }
+
+  function nombreArchivo(carpeta, base, extension) {
+    var azar = Math.random().toString(36).slice(2, 8);
+    return carpeta + "/" + base.replace(/_/g, "-") + "-" + Date.now().toString(36) + azar + "." + extension;
+  }
+
+  // Achica una foto a un lado máximo y la convierte a WebP (o JPG)
+  function achicarFoto(archivo, maximo) {
+    return new Promise(function (resolver, rechazar) {
+      if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) {
+        rechazar(errorPersona("Usa una foto JPG, PNG o WebP."));
+        return;
+      }
+      if (archivo.size > MAX_ORIGINAL) {
+        rechazar(errorPersona("La foto pesa más de 30 MB. Elige otra."));
+        return;
+      }
+      var url = URL.createObjectURL(archivo);
+      var img = new Image();
+      img.onload = function () {
+        var escala = Math.min(1, maximo / Math.max(img.naturalWidth, img.naturalHeight));
+        var lienzo = document.createElement("canvas");
+        lienzo.width = Math.round(img.naturalWidth * escala);
+        lienzo.height = Math.round(img.naturalHeight * escala);
+        lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+        URL.revokeObjectURL(url);
+        lienzo.toBlob(function (webp) {
+          if (webp && webp.type === "image/webp") { resolver({ blob: webp, extension: "webp" }); return; }
+          lienzo.toBlob(function (jpg) {
+            if (jpg) resolver({ blob: jpg, extension: "jpg" });
+            else rechazar(errorPersona("No se pudo preparar la foto. Intenta con otra."));
+          }, "image/jpeg", 0.85);
+        }, "image/webp", 0.82);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        rechazar(errorPersona("No se pudo leer la foto. Usa una foto JPG, PNG o WebP."));
+      };
+      img.src = url;
+    });
+  }
+
+  function subirArchivo(ruta, blob) {
+    return sesionVigente().then(function (s) {
+      return fetch(URL_BASE + "/storage/v1/object/medios/" + ruta, {
+        method: "POST",
+        headers: {
+          apikey: CLAVE,
+          Authorization: "Bearer " + s.access_token,
+          "Content-Type": blob.type,
+          "cache-control": "max-age=31536000",
+          "x-upsert": "false"
+        },
+        body: blob
+      });
+    }).then(function (r) {
+      if (r.status === 401) { borrarSesion(); throw new Error("sin-sesion"); }
+      if (!r.ok) {
+        throw errorPersona(r.status === 413 ? "El archivo pesa demasiado (máximo 25 MB)."
+          : "No se pudo subir el archivo. Revisa tu conexión e intenta de nuevo.");
+      }
+      return ruta;
+    });
+  }
+
+  // Borra un archivo que ya no se usa; si falla, no pasa nada grave (queda guardado sin usarse)
+  function borrarArchivo(ruta) {
+    if (!ruta) return Promise.resolve();
+    return sesionVigente().then(function (s) {
+      return fetch(URL_BASE + "/storage/v1/object/medios/" + ruta, {
+        method: "DELETE",
+        headers: { apikey: CLAVE, Authorization: "Bearer " + s.access_token }
+      });
+    }).catch(function () {});
+  }
+
+  // Muestra en un recuadro la foto o el video que hay ahora (o un aviso si no hay)
+  function vistaPrevia(caja, url, esVideo, alt) {
+    caja.replaceChildren();
+    if (!url) {
+      var vacio = document.createElement("p");
+      vacio.className = "formulario__nota";
+      vacio.textContent = "Todavía no hay nada puesto aquí.";
+      caja.appendChild(vacio);
+      return;
+    }
+    var el = document.createElement(esVideo ? "video" : "img");
+    el.src = url;
+    if (esVideo) { el.muted = true; el.controls = true; el.playsInline = true; }
+    else el.alt = alt || "";
+    caja.appendChild(el);
+  }
+
+  // =================================================== Fotos y videos de las secciones
+  var medios = [];
+  var medioActual = null;
+  var dialogoMedio = $("medio");
+
+  function pintarMedios() {
+    var cuerpo = $("medios-cuerpo");
+    cuerpo.replaceChildren();
+    medios.forEach(function (m) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(m.seccion));
+      tr.appendChild(td(m.etiqueta));
+      tr.appendChild(m.ruta ? chipTexto("aprobado", m.tipo === "video" ? "Video puesto" : "Foto puesta")
+        : chipTexto("inactivo", m.tipo === "video" ? "Sin video" : "Sin foto"));
+      var acciones = document.createElement("td");
+      acciones.appendChild(boton(m.ruta ? "Cambiar" : "Poner", "boton--borde-oscuro", function () { abrirMedio(m); },
+        "Cambiar " + m.etiqueta));
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+  }
+
+  function avisoMedio(texto, ok) {
+    var aviso = $("medio-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  function abrirMedio(m) {
+    medioActual = m;
+    var esVideo = m.tipo === "video";
+    $("medio-form").reset();
+    $("medio-titulo").textContent = m.etiqueta;
+    $("medio-ayuda").textContent = m.ayuda || "";
+    $("medio-mensaje").hidden = true;
+    $("medio-archivo").accept = esVideo ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp";
+    $("medio-etiqueta-archivo").textContent = esVideo ? "Elige el video (MP4 o WebM, máximo 25 MB)" : "Elige la foto (JPG, PNG o WebP)";
+    $("medio-alt-caja").hidden = esVideo;
+    $("medio-alt").value = m.alt || "";
+    $("medio-quitar").disabled = !m.ruta;
+    vistaPrevia($("medio-vista"), m.ruta ? urlPublica(m.ruta) : "", esVideo, m.alt);
+    dialogoMedio.showModal();
+  }
+
+  function botonesMedio(activos) {
+    $("medio-guardar").disabled = !activos;
+    $("medio-quitar").disabled = !activos || !(medioActual && medioActual.ruta);
+  }
+
+  $("medio-cerrar").addEventListener("click", function () { dialogoMedio.close(); });
+
+  // Vista previa del archivo elegido antes de subirlo
+  $("medio-archivo").addEventListener("change", function () {
+    var archivo = this.files && this.files[0];
+    if (!archivo || !medioActual) return;
+    vistaPrevia($("medio-vista"), URL.createObjectURL(archivo), medioActual.tipo === "video", "");
+  });
+
+  $("medio-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var m = medioActual;
+    var archivo = $("medio-archivo").files && $("medio-archivo").files[0];
+    var alt = $("medio-alt").value.trim();
+    var esVideo = m.tipo === "video";
+    if (!archivo && !(m.ruta && !esVideo)) { avisoMedio(esVideo ? "Elige un video." : "Elige una foto."); return; }
+    if (!esVideo && alt.length < 5) { avisoMedio("Describe la foto en pocas palabras (mínimo 5 letras)."); $("medio-alt").focus(); return; }
+    if (archivo && esVideo) {
+      if (!/^video\/(mp4|webm)$/.test(archivo.type)) { avisoMedio("Usa un video MP4 o WebM."); return; }
+      if (archivo.size > MAX_VIDEO) { avisoMedio("El video pesa más de 25 MB. Recórtalo o comprímelo."); return; }
+    }
+    botonesMedio(false);
+    avisoMedio(archivo ? "Subiendo… no cierres esta ventana." : "Guardando…", true);
+    var nueva = null;
+    var preparar = !archivo
+      ? Promise.resolve(m.ruta) // solo cambió la descripción de la foto
+      : (esVideo
+        ? Promise.resolve({ blob: archivo, extension: archivo.type === "video/webm" ? "webm" : "mp4" })
+        : achicarFoto(archivo, m.clave.indexOf("portada") === 0 ? 1920 : 1600))
+        .then(function (listo) {
+          nueva = nombreArchivo("secciones", m.clave, listo.extension);
+          return subirArchivo(nueva, listo.blob);
+        });
+    preparar
+      .then(function (ruta) {
+        return api("rpc/guardar_medio", { metodo: "POST", cuerpo: { p_clave: m.clave, p_ruta: ruta, p_alt: esVideo ? "" : alt } });
+      })
+      .then(function (r) {
+        if (nueva && r && r.anterior && r.anterior !== nueva) borrarArchivo(r.anterior);
+        dialogoMedio.close();
+        return cargarTextos().then(function () { avisoTextos("Listo: ya se ve en el sitio (recarga la página de inicio).", true); });
       })
       .catch(function (err) {
-        if (err && err.message === "sin-sesion") { dialogoTexto.close(); manejarError(err); return; }
-        avisoTexto(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+        if (nueva) borrarArchivo(nueva); // no dejar archivos sueltos si algo falló
+        if (err && err.message === "sin-sesion") { dialogoMedio.close(); manejarError(err); return; }
+        avisoMedio(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
       })
-      .then(function () { botonesTexto(true); });
+      .then(function () { botonesMedio(true); });
+  });
+
+  $("medio-quitar").addEventListener("click", function () {
+    var m = medioActual;
+    if (!m || !m.ruta) return;
+    if (!window.confirm("¿Quitar «" + m.etiqueta + "» del sitio?")) return;
+    botonesMedio(false);
+    api("rpc/quitar_medio", { metodo: "POST", cuerpo: { p_clave: m.clave } })
+      .then(function (r) {
+        if (r && r.anterior) borrarArchivo(r.anterior);
+        dialogoMedio.close();
+        return cargarTextos().then(function () { avisoTextos("Listo: se quitó del sitio.", true); });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoMedio.close(); manejarError(err); return; }
+        avisoMedio(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesMedio(true); });
   });
 
   // =================================================== Descarga en Excel (solo administradores)

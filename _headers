@@ -4,6 +4,8 @@
 # campo de texto, no se ejecutaría. Si se agrega un servicio externo nuevo (mapas, analítica,
 # chat, formularios…), hay que sumarlo aquí o el navegador lo bloqueará.
 # Proyecto de Supabase de TYGUAS: qicekejixastaehvffev (creado el 2026-12-10).
+# img-src y media-src incluyen Supabase porque las fotos, videos y flyers que suben los líderes
+# desde el panel se guardan en su carpeta pública «medios» (2026-12-10).
 # Si se usan mapas, videos de YouTube o Strava, se suman aquí.
 
 /*
@@ -13,7 +15,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://qicekejixastaehvffev.supabase.co wss://qicekejixastaehvffev.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qicekejixastaehvffev.supabase.co; font-src 'self' data:; media-src 'self' blob: https://qicekejixastaehvffev.supabase.co; connect-src 'self' https://qicekejixastaehvffev.supabase.co wss://qicekejixastaehvffev.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Archivos que no cambian de nombre: caché corta para que los cambios se vean pronto.
 /public/js/*

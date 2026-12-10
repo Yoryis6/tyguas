@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=12">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=13">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=13" defer></script>
+  <script src="/public/js/panel.js?v=14" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -92,7 +92,7 @@
       <div class="pestanas" role="tablist" aria-label="Secciones del panel">
         <button type="button" role="tab" data-pestana="inscripciones" aria-controls="pestana-inscripciones">Inscripciones</button>
         <button type="button" role="tab" data-pestana="agenda" aria-controls="pestana-agenda">Agenda</button>
-        <button type="button" role="tab" data-pestana="textos" aria-controls="pestana-textos">Textos</button>
+        <button type="button" role="tab" data-pestana="textos" aria-controls="pestana-textos">Textos y fotos</button>
         <button type="button" role="tab" data-pestana="equipo" aria-controls="pestana-equipo" class="solo-admin">Equipo</button>
         <button type="button" role="tab" data-pestana="cuenta" aria-controls="pestana-cuenta">Mi cuenta</button>
       </div>
@@ -178,7 +178,7 @@
 
       <!-- ----- Textos del sitio (todos editan borradores; publicar solo administradores) ----- -->
       <div id="pestana-textos" role="tabpanel" hidden>
-        <p class="formulario__nota">Cambia aquí los textos de la página de inicio. Lo que guardes queda como <strong>borrador</strong> y solo lo ve el equipo; se ve en el sitio cuando un administrador lo <strong>publica</strong>. Historia, misión, visión y valores se publican solo con la autorización de Leonel y Pablo.</p>
+        <p class="formulario__nota">Cambia aquí los textos, fotos y videos de la página de inicio. Lo que guardes <strong>se ve en el sitio de una vez</strong>. Historia, misión, visión y valores solo los cambian los administradores.</p>
         <div class="panel__acciones panel__acciones--lista">
           <button class="boton boton--borde-oscuro" type="button" id="textos-recargar">Actualizar lista</button>
           <a class="boton boton--borde-oscuro" href="/" target="_blank" rel="noopener">Ver el sitio</a>
@@ -191,11 +191,26 @@
                 <th scope="col">Sección</th>
                 <th scope="col">Texto</th>
                 <th scope="col">En el sitio</th>
-                <th scope="col">Borrador</th>
                 <th scope="col"><span class="oculto">Acciones</span></th>
               </tr>
             </thead>
             <tbody id="textos-cuerpo"></tbody>
+          </table>
+        </div>
+
+        <h2 class="panel__subtitulo">Fotos y videos</h2>
+        <p class="formulario__nota">Fotos de menores de edad solo con autorización escrita de sus padres o acudientes. Si alguien pide no aparecer, quita la foto.</p>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Sección</th>
+                <th scope="col">Espacio</th>
+                <th scope="col">En el sitio</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="medios-cuerpo"></tbody>
           </table>
         </div>
       </div>
@@ -326,13 +341,39 @@
       </div>
       <p class="panel__aviso" id="texto-mensaje" role="status" hidden></p>
       <div class="panel__acciones">
-        <button class="boton boton--borde-oscuro" type="submit" id="texto-guardar">Guardar borrador</button>
-        <button class="boton boton--dorado solo-admin" type="button" id="texto-publicar">Guardar y publicar</button>
-        <button class="boton boton--borde-oscuro solo-admin" type="button" id="texto-retirar">Volver al texto original</button>
+        <button class="boton boton--dorado" type="submit" id="texto-guardar">Guardar en el sitio</button>
+        <button class="boton boton--borde-oscuro" type="button" id="texto-retirar">Volver al texto original</button>
       </div>
       <div class="texto__publicado">
         <h3>Lo que se ve hoy en el sitio</h3>
         <p class="texto__previo" id="texto-actual"></p>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Poner una foto o un video en una sección ================= -->
+  <dialog class="ficha" id="medio" aria-labelledby="medio-titulo">
+    <div class="ficha__encabezado">
+      <h2 id="medio-titulo">Foto o video</h2>
+      <button class="ficha__cerrar" type="button" id="medio-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form class="formulario ficha__form" id="medio-form" novalidate>
+      <p class="formulario__nota" id="medio-ayuda"></p>
+      <div class="medio__vista" id="medio-vista"></div>
+      <div class="campo">
+        <label for="medio-archivo" id="medio-etiqueta-archivo">Elige el archivo</label>
+        <input id="medio-archivo" name="archivo" type="file">
+      </div>
+      <div class="campo" id="medio-alt-caja">
+        <label for="medio-alt">Describe la foto en pocas palabras</label>
+        <input id="medio-alt" name="alt" type="text" maxlength="200" placeholder="Ej.: El grupo en la cima del páramo de Sumapaz">
+        <p class="formulario__nota">Lo leen quienes no pueden ver la imagen y los buscadores.</p>
+      </div>
+      <p class="formulario__nota">Fotos de menores de edad solo con autorización escrita de sus padres o acudientes.</p>
+      <p class="panel__aviso" id="medio-mensaje" role="status" hidden></p>
+      <div class="panel__acciones">
+        <button class="boton boton--dorado" type="submit" id="medio-guardar">Subir y poner en el sitio</button>
+        <button class="boton boton--borde-oscuro" type="button" id="medio-quitar">Quitar del sitio</button>
       </div>
     </form>
   </dialog>
@@ -391,6 +432,20 @@
         <label for="s-descripcion">Detalles <span class="opcional">(opcional)</span></label>
         <textarea id="s-descripcion" name="descripcion" rows="3" maxlength="1000" placeholder="Qué llevar, ritmo, regreso aproximado…"></textarea>
       </div>
+      <fieldset class="salida__flyer-campos">
+        <legend>Flyer o foto de la salida <span class="opcional">(opcional)</span></legend>
+        <div class="medio__vista" id="salida-flyer-vista"></div>
+        <div class="campo">
+          <label for="s-flyer">Elige una imagen (JPG, PNG o WebP)</label>
+          <input id="s-flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div class="campo">
+          <label for="s-flyer-alt">Describe la imagen en pocas palabras</label>
+          <input id="s-flyer-alt" name="flyer_alt" type="text" maxlength="200" placeholder="Ej.: Flyer de la rodada nocturna con hora y punto de encuentro">
+        </div>
+        <label class="panel__casilla" id="s-flyer-quitar-caja"><input type="checkbox" id="s-flyer-quitar"> Quitar el flyer actual</label>
+        <p class="formulario__nota">Fotos de menores de edad solo con autorización escrita de sus padres o acudientes.</p>
+      </fieldset>
       <p class="panel__aviso" id="salida-mensaje" role="status" hidden></p>
       <button class="boton boton--dorado" type="submit" id="salida-guardar">Guardar salida</button>
     </form>
