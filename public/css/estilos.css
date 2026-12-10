@@ -368,6 +368,8 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .pie__marca .manuscrita { color: var(--dorado); font-size: 2rem; margin-top: 0.8rem; }
 .pie__lista { list-style: none; padding: 0; margin: 0; }
 .pie__lista li { margin-bottom: 0.5rem; }
+/* Nombre del líder arriba y su WhatsApp debajo, para que se lea fácil en celular */
+.pie__contacto strong { display: block; color: #fff; font-weight: 600; }
 .pie a { text-decoration: none; }
 .pie a:hover { color: var(--dorado); }
 .pie__final { text-align: center; margin: 3.5rem 0 0; padding-top: 1.5rem; border-top: 1px solid #222; font-size: 0.85rem; }
