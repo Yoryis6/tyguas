@@ -32,22 +32,67 @@ on conflict (clave) do update set valor = excluded.valor, actualizado_en = now()
 El enlace debe empezar por `https://chat.whatsapp.com/`; si no, el sitio no muestra el botón y la
 persona ve el mensaje «uno de los líderes te escribirá».
 
+## Orden de las migraciones de TYGUAS
+Se aplican una por una, en este orden, y después de cada una se corre `tests/permisos.sql`:
+
+1. `20261210150000_inscripciones.sql` (inscripciones y enlace del grupo)
+2. `20261210170000_panel.sql` (estado, notas y registro de cambios)
+3. `20261210190000_roles.sql` (roles y códigos de activación)
+4. `20261210200000_cuentas_externas.sql` (inscribirse con Google o Microsoft)
+
+## Ajustes de Authentication (una sola vez)
+1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y
+   **Confirm email** APAGADO. Es seguro: el filtro del paso 2 rechaza toda cuenta de correo que no
+   traiga un código de activación válido, y una cuenta de Google o Microsoft sin rol no ve nada.
+2. **Authentication → Hooks → Add hook → Before User Created** → tipo **Postgres** → función
+   `public.hook_antes_de_crear_usuario` → **Create**. Sin este filtro cualquiera podría crear cuentas.
+3. **Authentication → URL Configuration**: *Site URL* `https://tyguas.pages.dev`; en
+   *Redirect URLs* agrega `https://tyguas.pages.dev/panel` y `https://tyguas.pages.dev/inscripcion`
+   (cuando haya dominio propio se agregan también con ese dominio).
+
+## Entrar e inscribirse con Google o Microsoft
+Las claves secretas de Google y Microsoft se pegan **solo en Supabase** (nunca en el código ni en el chat).
+La dirección de regreso que piden las dos es:
+`https://qicekejixastaehvffev.supabase.co/auth/v1/callback`
+
+**Google**
+1. https://console.cloud.google.com → crea un proyecto «TYGUAS» → **APIs y servicios → Pantalla de
+   consentimiento de OAuth**: tipo *Externo*, nombre «TYGUAS del Páramo», tu correo de soporte; publícala.
+2. **Credenciales → Crear credenciales → ID de cliente de OAuth** → *Aplicación web* → en
+   *URI de redireccionamiento autorizados* pega la dirección de regreso → **Crear**.
+3. Supabase → **Authentication → Sign In / Providers → Google**: activa, pega el *Client ID* y el
+   *Client Secret* → **Save**.
+
+**Microsoft**
+1. https://entra.microsoft.com → **Registros de aplicaciones → Nuevo registro** → nombre «TYGUAS»,
+   tipo *Cuentas en cualquier directorio organizativo y cuentas personales de Microsoft*, URI de
+   redirección *Web* = la dirección de regreso → **Registrar**.
+2. **Certificados y secretos → Nuevo secreto de cliente** → copia el *Valor* (solo se ve una vez).
+3. Supabase → **Authentication → Sign In / Providers → Azure**: activa, pega el *Id. de aplicación
+   (cliente)* y el secreto, y en *Azure Tenant URL* escribe `https://login.microsoftonline.com/common`
+   → **Save**.
+
 ## Cuentas del panel de líderes (`/panel`)
-Nadie se puede registrar solo: el administrador crea cada cuenta. Dos pasos:
+Roles, de mayor a menor: **root** (cuenta de pruebas del dueño del sitio), **principal** (fundador;
+solo uno), **administrador** (máximo 5) y **asistente**. Cada quien da o quita solo roles menores que el suyo.
 
-1. Supabase → **Authentication** → **Users** → **Add user** → **Create new user**: escribe el correo
-   del líder, una contraseña (la persona la guarda en su gestor de contraseñas; nunca se manda por
-   chat ni se escribe en el código) y deja marcado **Auto Confirm User**.
-2. Supabase → **SQL Editor**: dale permiso de líder (cambia el correo y el nombre):
-
-```sql
-insert into public.lideres (usuario_id, nombre, rol)
-select id, 'Nombre del líder', 'administrador' from auth.users where email = 'correo@del-lider.com';
-```
-
-Para quitarle el acceso a alguien sin borrar su historial en el registro de cambios:
+**Root y principal (una sola vez, a mano):** la persona crea su cuenta entrando a `/panel` con
+**Google** (verá «tu cuenta no tiene rol»; es normal). Luego, en **SQL Editor** (cambia el correo, el
+nombre y el rol `root` o `principal`):
 
 ```sql
-update public.lideres set activo = false
-where usuario_id = (select id from auth.users where email = 'correo@del-lider.com');
+insert into public.lideres (usuario_id, nombre, correo, rol)
+select id, 'Nombre', lower(email), 'principal' from auth.users
+where lower(email) = 'correo@de-la-persona.com'
+on conflict (usuario_id) do update set rol = excluded.rol, activo = true;
 ```
+
+**Todos los demás, desde el panel:** la persona se inscribe en `/inscripcion`; un administrador
+aprueba la inscripción, abre su ficha y usa **Dar rol**. Si la persona ya entró antes con Google o
+Microsoft, el rol se aplica de una vez. Si no, el panel muestra un **código de activación** (vence a
+los 7 días) y un mensaje para enviarle; ella entra a `/panel` → «Activar mi cuenta» con ese código.
+Si la persona prefiere Google o Microsoft: que entre primero una vez a `/panel` con esa cuenta (mismo
+correo de la inscripción) y después el administrador le da el rol, que se aplica de una vez.
+
+Para quitar un rol se usa el botón **Quitar** en la pestaña **Equipo**. El historial queda en el
+registro de cambios.

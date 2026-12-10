@@ -43,6 +43,8 @@
   var enviando = false;  // evita el doble clic
   var enviado = false;
   var hayCambios = false;
+  var tokenCuenta = "";      // sesión de Google o Microsoft: solo en memoria, nunca se guarda
+  var yendoACuenta = false;  // al ir a Google o Microsoft no se muestra el aviso de salir
 
   nacimiento.max = fechaLocal(new Date()); // no se puede nacer en el futuro
 
@@ -253,7 +255,7 @@
 
   // ---------- Aviso antes de salir con datos sin enviar ----------
   window.addEventListener("beforeunload", function (ev) {
-    if (hayCambios && !enviado) {
+    if (hayCambios && !enviado && !yendoACuenta) {
       ev.preventDefault();
       ev.returnValue = "";
     }
@@ -263,6 +265,7 @@
   botonLimpiar.addEventListener("click", function () {
     if (!window.confirm("¿Quieres borrar todo lo que escribiste y empezar de nuevo?")) return;
     form.reset();
+    if (tokenCuenta) quitarCuenta(); // al borrar todo también se suelta la cuenta de Google o Microsoft
     quitarErrores(form);
     revisarEdad();
     revisarSalud();
@@ -376,7 +379,9 @@
       headers: {
         "Content-Type": "application/json",
         apikey: SUPABASE_CLAVE_PUBLICA,
-        Authorization: "Bearer " + SUPABASE_CLAVE_PUBLICA
+        // Con cuenta de Google o Microsoft, el servidor liga la inscripción a esa cuenta
+        // y usa su correo verificado (migración 20261210200000_cuentas_externas.sql)
+        Authorization: "Bearer " + (tokenCuenta || SUPABASE_CLAVE_PUBLICA)
       },
       body: JSON.stringify({ datos: armarDatos() })
     })
@@ -386,6 +391,13 @@
         });
       })
       .then(function (r) {
+        if (!r.ok && tokenCuenta && (r.cuerpo.code === "PGRST301" || r.cuerpo.code === "PGRST303")) {
+          // La sesión de Google o Microsoft venció (dura una hora)
+          quitarCuenta();
+          var vencida = new Error("Tu sesión de Google o Microsoft venció. Escribe tu correo y vuelve a enviar.");
+          vencida.paraPersona = true;
+          throw vencida;
+        }
         if (!r.ok) {
           // P0001 = mensaje escrito para la persona en la función inscribirse()
           var error = new Error(r.cuerpo && r.cuerpo.code === "P0001" && r.cuerpo.message
@@ -423,6 +435,59 @@
     }
     listo.scrollIntoView({ block: "start" });
     listo.focus({ preventScroll: true });
+  }
+
+  // ---------- Inscribirse con Google o Microsoft (opcional) ----------
+  var atajo = document.getElementById("atajo-cuenta");
+  var conectada = document.getElementById("cuenta-conectada");
+  var cuentas = window.TyguasCuentas;
+
+  function quitarCuenta() {
+    tokenCuenta = "";
+    campo("correo").readOnly = false;
+    conectada.hidden = true;
+    atajo.hidden = false;
+  }
+
+  function usarCuenta(token) {
+    return cuentas.usuario(token).then(function (u) {
+      if (!u || !u.email) throw new Error("sin-correo");
+      tokenCuenta = token;
+      var n = cuentas.nombreDe(u);
+      if (n.nombres && !texto("nombres")) campo("nombres").value = n.nombres;
+      if (n.apellidos && !texto("apellidos")) campo("apellidos").value = n.apellidos;
+      // El correo lo pone el servidor desde la cuenta; aquí solo se muestra
+      campo("correo").value = u.email.toLowerCase();
+      campo("correo").readOnly = true;
+      document.getElementById("cuenta-conectada-texto").textContent =
+        "Usarás el correo " + u.email.toLowerCase() + ". Revisa tus nombres y completa el resto. ";
+      atajo.hidden = true;
+      conectada.hidden = false;
+    });
+  }
+
+  if (cuentas && SUPABASE_CLAVE_PUBLICA) {
+    atajo.hidden = false;
+    atajo.querySelectorAll("[data-proveedor]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        yendoACuenta = true;
+        cuentas.ir(b.getAttribute("data-proveedor"), window.location.origin + "/inscripcion");
+      });
+    });
+    document.getElementById("cuenta-quitar").addEventListener("click", function () {
+      quitarCuenta();
+      campo("correo").value = "";
+      campo("correo").focus();
+    });
+    var retorno = cuentas.leerRetorno();
+    if (retorno && retorno.error) {
+      mostrarMensaje("No se pudo usar esa cuenta: " + retorno.error + " Puedes llenar el formulario a mano.");
+    } else if (retorno) {
+      usarCuenta(retorno.access_token).catch(function () {
+        mostrarMensaje("No pudimos leer el correo de esa cuenta. Llena el formulario a mano.");
+        quitarCuenta();
+      });
+    }
   }
 
   // ---------- Inicio ----------

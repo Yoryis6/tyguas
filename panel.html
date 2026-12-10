@@ -9,10 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=9">
-  <script src="/public/js/config.js?v=9" defer></script>
-  <script src="/public/js/excel.js?v=9" defer></script>
-  <script src="/public/js/panel.js?v=9" defer></script>
+  <link rel="stylesheet" href="/public/css/estilos.css?v=10">
+  <script src="/public/js/config.js?v=10" defer></script>
+  <script src="/public/js/cuentas.js?v=10" defer></script>
+  <script src="/public/js/excel.js?v=10" defer></script>
+  <script src="/public/js/panel.js?v=10" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -29,7 +30,16 @@
     <!-- ================= Ingreso ================= -->
     <section class="panel__ingreso" id="vista-ingreso" aria-labelledby="ingreso-titulo">
       <h1 id="ingreso-titulo">Panel de líderes</h1>
-      <p>Solo para los líderes de TYGUAS. Si necesitas una cuenta o olvidaste tu contraseña, habla con el administrador.</p>
+      <p>Solo para el equipo de TYGUAS. Si olvidaste tu contraseña, habla con el administrador.</p>
+
+      <p class="formulario__mensaje" id="ingreso-mensaje" role="alert" hidden></p>
+
+      <div class="proveedores">
+        <button class="boton boton--borde-oscuro proveedor" type="button" data-proveedor="google">Entrar con Google</button>
+        <button class="boton boton--borde-oscuro proveedor" type="button" data-proveedor="azure">Entrar con Microsoft</button>
+      </div>
+      <p class="separador"><span>o con tu correo</span></p>
+
       <form class="formulario" id="form-ingreso" novalidate>
         <div class="campo">
           <label for="p-correo">Correo</label>
@@ -39,8 +49,30 @@
           <label for="p-contrasena">Contraseña</label>
           <input id="p-contrasena" name="contrasena" type="password" autocomplete="current-password" required maxlength="128">
         </div>
-        <p class="formulario__mensaje" id="ingreso-mensaje" role="alert" hidden></p>
         <button class="boton boton--dorado formulario__enviar" type="submit" id="ingresar">Ingresar</button>
+      </form>
+
+      <p class="panel__activar-enlace"><button class="enlace-boton" type="button" id="mostrar-activar" aria-controls="form-activar">¿Te dieron un código de activación? Activar mi cuenta</button></p>
+      <form class="formulario panel__activar" id="form-activar" novalidate hidden>
+        <h2>Activar mi cuenta</h2>
+        <p class="formulario__nota">Usa el correo con el que te inscribiste y el código que te dio el administrador. Elige tu contraseña (mínimo 10 caracteres).</p>
+        <div class="campo">
+          <label for="a-correo">Correo</label>
+          <input id="a-correo" name="correo" type="email" autocomplete="username" required maxlength="160">
+        </div>
+        <div class="campo">
+          <label for="a-codigo">Código de activación</label>
+          <input id="a-codigo" name="codigo" type="text" autocomplete="one-time-code" required maxlength="14" spellcheck="false">
+        </div>
+        <div class="campo">
+          <label for="a-contrasena">Contraseña nueva</label>
+          <input id="a-contrasena" name="contrasena" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+        </div>
+        <div class="campo">
+          <label for="a-repetir">Repite la contraseña</label>
+          <input id="a-repetir" name="repetir" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+        </div>
+        <button class="boton boton--dorado formulario__enviar" type="submit" id="activar">Activar mi cuenta</button>
       </form>
       <noscript><p class="formulario__mensaje">El panel necesita JavaScript activado.</p></noscript>
     </section>
@@ -49,60 +81,126 @@
     <section id="vista-panel" hidden aria-labelledby="panel-titulo">
       <div class="panel__barra">
         <div>
-          <h1 id="panel-titulo">Inscripciones</h1>
-          <p class="panel__saludo">Hola, <strong id="lider-nombre"></strong></p>
+          <h1 id="panel-titulo">Panel de líderes</h1>
+          <p class="panel__saludo">Hola, <strong id="lider-nombre"></strong> · <span class="insignia" id="lider-rol"></span></p>
         </div>
         <div class="panel__acciones">
-          <button class="boton boton--dorado" type="button" id="descargar" disabled>Descargar Excel</button>
-          <button class="boton boton--borde-oscuro" type="button" id="recargar">Actualizar lista</button>
           <button class="boton boton--oscuro" type="button" id="salir">Cerrar sesión</button>
         </div>
       </div>
 
-      <!-- Conteo por estado -->
-      <ul class="panel__cuentas">
-        <li><span id="cuenta-total">0</span> en total</li>
-        <li><span id="cuenta-pendiente">0</span> pendientes</li>
-        <li><span id="cuenta-aprobado">0</span> aprobadas</li>
-        <li><span id="cuenta-rechazado">0</span> rechazadas</li>
-        <li><span id="cuenta-inactivo">0</span> inactivas</li>
-      </ul>
-
-      <div class="panel__filtros">
-        <div class="campo">
-          <label for="filtro-texto">Buscar por nombre, celular o correo</label>
-          <input id="filtro-texto" type="search" maxlength="80">
-        </div>
-        <div class="campo">
-          <label for="filtro-estado">Estado</label>
-          <select id="filtro-estado">
-            <option value="">Todos</option>
-            <option value="pendiente">Pendiente de aprobación</option>
-            <option value="aprobado">Aprobado</option>
-            <option value="rechazado">Rechazado</option>
-            <option value="inactivo">Inactivo</option>
-          </select>
-        </div>
+      <div class="pestanas" role="tablist" aria-label="Secciones del panel">
+        <button type="button" role="tab" data-pestana="inscripciones" aria-controls="pestana-inscripciones">Inscripciones</button>
+        <button type="button" role="tab" data-pestana="equipo" aria-controls="pestana-equipo" class="solo-admin">Equipo</button>
+        <button type="button" role="tab" data-pestana="cuenta" aria-controls="pestana-cuenta">Mi cuenta</button>
       </div>
 
       <p class="formulario__mensaje" id="panel-mensaje" role="alert" hidden></p>
 
-      <div class="panel__tabla-caja">
-        <table class="panel__tabla">
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Nombre</th>
-              <th scope="col">Edad</th>
-              <th scope="col">Celular</th>
-              <th scope="col">Nivel</th>
-              <th scope="col">Estado</th>
-              <th scope="col"><span class="oculto">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody id="tabla-cuerpo"></tbody>
-        </table>
-        <p class="panel__vacio" id="sin-resultados" hidden>No hay inscripciones con ese filtro.</p>
+      <!-- ----- Inscripciones ----- -->
+      <div id="pestana-inscripciones" role="tabpanel">
+        <div class="panel__acciones panel__acciones--lista">
+          <button class="boton boton--dorado solo-admin" type="button" id="descargar" disabled>Descargar Excel</button>
+          <button class="boton boton--borde-oscuro" type="button" id="recargar">Actualizar lista</button>
+        </div>
+
+        <ul class="panel__cuentas">
+          <li><span id="cuenta-total">0</span> en total</li>
+          <li><span id="cuenta-pendiente">0</span> pendientes</li>
+          <li><span id="cuenta-aprobado">0</span> aprobadas</li>
+          <li><span id="cuenta-rechazado">0</span> rechazadas</li>
+          <li><span id="cuenta-inactivo">0</span> inactivas</li>
+        </ul>
+
+        <div class="panel__filtros">
+          <div class="campo">
+            <label for="filtro-texto">Buscar por nombre, celular o correo</label>
+            <input id="filtro-texto" type="search" maxlength="80">
+          </div>
+          <div class="campo">
+            <label for="filtro-estado">Estado</label>
+            <select id="filtro-estado">
+              <option value="">Todos</option>
+              <option value="pendiente">Pendiente de aprobación</option>
+              <option value="aprobado">Aprobado</option>
+              <option value="rechazado">Rechazado</option>
+              <option value="inactivo">Inactivo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Edad</th>
+                <th scope="col">Celular</th>
+                <th scope="col">Nivel</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tabla-cuerpo"></tbody>
+          </table>
+          <p class="panel__vacio" id="sin-resultados" hidden>No hay inscripciones con ese filtro.</p>
+        </div>
+      </div>
+
+      <!-- ----- Equipo (solo administradores) ----- -->
+      <div id="pestana-equipo" role="tabpanel" hidden>
+        <p class="formulario__nota">Para darle un rol a alguien: búscalo en <strong>Inscripciones</strong>, aprueba su inscripción y, en su ficha, usa «Dar rol». Solo puedes dar o quitar roles menores que el tuyo. Máximo 5 administradores.</p>
+        <p class="panel__aviso" id="equipo-mensaje" role="status" hidden></p>
+        <h2 class="panel__subtitulo">Roles en el panel</h2>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Correo</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Acceso</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="equipo-cuerpo"></tbody>
+          </table>
+        </div>
+        <h2 class="panel__subtitulo">Códigos de activación pendientes</h2>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Correo</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Vence</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="codigos-cuerpo"></tbody>
+          </table>
+          <p class="panel__vacio" id="codigos-vacio" hidden>No hay códigos pendientes.</p>
+        </div>
+      </div>
+
+      <!-- ----- Mi cuenta ----- -->
+      <div id="pestana-cuenta" role="tabpanel" hidden>
+        <form class="formulario panel__tarjeta" id="form-contrasena" novalidate>
+          <h2 class="panel__subtitulo">Cambiar mi contraseña</h2>
+          <p class="formulario__nota">Si entras con Google o Microsoft no necesitas contraseña: puedes crear una aquí para entrar también con tu correo.</p>
+          <div class="campo">
+            <label for="c-nueva">Contraseña nueva (mínimo 10 caracteres)</label>
+            <input id="c-nueva" name="nueva" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+          </div>
+          <div class="campo">
+            <label for="c-repetir">Repite la contraseña</label>
+            <input id="c-repetir" name="repetir" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+          </div>
+          <p class="panel__aviso" id="contrasena-mensaje" role="status" hidden></p>
+          <button class="boton boton--dorado" type="submit">Guardar contraseña</button>
+        </form>
       </div>
     </section>
   </main>
@@ -129,12 +227,35 @@
         </div>
       </div>
       <div class="campo">
-        <label for="ficha-notas">Notas de los líderes <span class="opcional">(solo las ven los líderes)</span></label>
+        <label for="ficha-notas">Notas de los líderes <span class="opcional">(solo las ve el equipo)</span></label>
         <textarea id="ficha-notas" name="notas" rows="3" maxlength="1000"></textarea>
       </div>
       <p class="panel__aviso" id="ficha-mensaje" role="status" hidden></p>
       <button class="boton boton--dorado" type="submit" id="ficha-guardar">Guardar cambios</button>
     </form>
+
+    <!-- Dar rol (solo administradores) -->
+    <div class="ficha__rol" id="ficha-rol" hidden>
+      <h3>Dar rol en el panel</h3>
+      <p class="formulario__nota" id="rol-nota"></p>
+      <div class="ficha__rol-fila">
+        <div class="campo">
+          <label for="rol-elegido">Rol</label>
+          <select id="rol-elegido"></select>
+        </div>
+        <button class="boton boton--oscuro" type="button" id="rol-dar">Dar rol</button>
+      </div>
+      <p class="panel__aviso" id="rol-mensaje" role="status" hidden></p>
+      <div class="ficha__codigo" id="rol-codigo" hidden>
+        <p>Código de activación: <strong id="rol-codigo-valor"></strong></p>
+        <div class="campo">
+          <label for="rol-codigo-mensaje">Mensaje para enviarle</label>
+          <textarea id="rol-codigo-mensaje" rows="4" readonly></textarea>
+        </div>
+        <button class="boton boton--borde-oscuro" type="button" id="rol-copiar">Copiar mensaje</button>
+      </div>
+    </div>
+
     <div class="ficha__datos" id="ficha-datos"></div>
   </dialog>
 </body>

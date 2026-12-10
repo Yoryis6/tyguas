@@ -426,6 +426,19 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 /* Asterisco de campo obligatorio, en el rojo de la bandera del jersey */
 .obligatorio { color: var(--j-rojo); font-weight: 700; }
 .inscribir__intro .obligatorio { color: var(--dorado); }
+/* Atajo «Inscribirme con Google o Microsoft»: caja con borde dorado fino sobre el fondo oscuro */
+.atajo-cuenta { border: 1px solid var(--dorado); padding: 1rem 1.2rem; margin: 0 0 1.5rem; color: #e9ebe2; }
+.atajo-cuenta__texto { margin: 0 0 0.8rem; }
+.atajo-cuenta__botones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* Fondo transparente: sin esto el navegador pinta el <button> gris claro y la letra blanca no se lee */
+.atajo-cuenta__botones .boton { cursor: pointer; font-family: inherit; background: transparent; }
+.atajo-cuenta__botones .boton:hover { background: #fff; color: var(--negro); }
+/* Ya conectada: aviso en verde páramo con el correo que se usará */
+.atajo-cuenta--lista { background: var(--verde-paramo); }
+.atajo-cuenta--lista .enlace-boton { color: var(--dorado); }
+.atajo-cuenta[hidden] { display: none; }
+/* Correo tomado de la cuenta: gris para que se note que no se puede cambiar aquí */
+.formulario input[readonly] { background: #ecede6; color: #4a4a46; }
 
 /* Indicador de progreso: 6 casillas numeradas; la actual en dorado, las hechas en verde */
 .progreso { list-style: none; padding: 0; margin: 2rem 0 1rem; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; }
@@ -501,7 +514,8 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .panel__cuentas span { font-weight: 800; font-size: 1.2rem; margin-right: 0.3rem; }
 .panel__filtros { display: grid; grid-template-columns: 2fr 1fr; gap: 0 1rem; max-width: 760px; }
 /* La tabla se desplaza de lado en celular en vez de romper la página */
-.panel__tabla-caja { overflow-x: auto; background: #fff; }
+/* position: relative para que el texto oculto de los encabezados («Acciones») no ensanche la página en celular */
+.panel__tabla-caja { position: relative; overflow-x: auto; background: #fff; }
 .panel__tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 760px; }
 .panel__tabla th { text-align: left; background: var(--negro); color: #fff; padding: 0.75rem; font-weight: 600; }
 .panel__tabla td { padding: 0.65rem 0.75rem; border-bottom: 1px solid #e1e3da; vertical-align: middle; }
@@ -533,7 +547,47 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .ficha__datos dt { font-weight: 600; color: #4a4a46; }
 .ficha__datos dd { margin: 0; overflow-wrap: anywhere; }
 
+/* ---------- Panel con roles: pestañas, Google/Microsoft y códigos ---------- */
+/* Lo oculto (botones solo para administradores, pestañas inactivas) no debe reaparecer
+   porque .boton u otra regla le ponga display */
+.panel [hidden],
+.ficha [hidden] { display: none !important; }
+/* Botones de Google y Microsoft a lo ancho, uno debajo del otro, fáciles de tocar en celular */
+.proveedores { display: grid; gap: 0.6rem; margin: 1.2rem 0 0.4rem; }
+.proveedor { width: 100%; justify-content: center; cursor: pointer; font-family: inherit; }
+/* Línea «o con tu correo» que separa las dos formas de entrar */
+.separador { display: flex; align-items: center; gap: 0.8rem; color: #6b6b66; margin: 1rem 0; }
+.separador::before,
+.separador::after { content: ""; flex: 1; height: 1px; background: #d6d8cf; }
+/* Enlace para mostrar el formulario de activación con código */
+.panel__activar-enlace { margin: 1.2rem 0 0; text-align: center; }
+.panel__activar { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid #e1e3da; }
+.panel__activar h2 { font-size: 1.2rem; font-weight: 800; }
+/* Insignia con el rol de quien entró (dorado sobre negro, como el escudo) */
+.insignia { display: inline-block; padding: 0.15rem 0.6rem; background: var(--negro); color: var(--dorado); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+/* Pestañas rectangulares con borde fino; la activa en negro, como los botones de la plantilla */
+.pestanas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.5rem; border-bottom: 2px solid var(--negro); }
+.pestanas button { background: #fff; border: 1px solid var(--negro); border-bottom: 0; padding: 0.65rem 1.2rem; font: inherit; font-weight: 600; cursor: pointer; }
+.pestanas button[aria-selected="true"] { background: var(--negro); color: var(--dorado); }
+.panel__acciones--lista { margin-bottom: 1rem; }
+.panel__subtitulo { font-size: 1.15rem; font-weight: 800; margin: 1.8rem 0 0.7rem; }
+/* Tarjeta blanca para el formulario de «Mi cuenta», del mismo ancho que el ingreso */
+.panel__tarjeta { max-width: 460px; background: #fff; padding: 1.5rem; }
+.panel__tarjeta .boton { cursor: pointer; font-family: inherit; }
+/* Sección «Dar rol» de la ficha, separada de los datos con fondo hueso */
+.ficha__rol { padding: 1.2rem 1.5rem; background: var(--hueso); border-bottom: 3px solid var(--dorado); }
+.ficha__rol h3 { font-size: 1rem; font-weight: 800; margin: 0 0 0.4rem; }
+.ficha__rol-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem; }
+.ficha__rol-fila .campo { margin: 0; min-width: 200px; }
+.ficha__rol .boton { cursor: pointer; font-family: inherit; }
+/* Caja del código: letra de ancho fijo y grande para dictarlo o copiarlo sin errores */
+.ficha__codigo { margin-top: 1rem; padding: 1rem; background: #fff; border: 1px dashed var(--negro); }
+.ficha__codigo strong { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; letter-spacing: 0.12em; }
+.ficha__codigo textarea { width: 100%; font: inherit; font-size: 0.9rem; }
+
 @media (max-width: 600px) {
+  /* En celular las pestañas se reparten el ancho para que quepan las tres */
+  .pestanas button { flex: 1; padding: 0.6rem 0.4rem; font-size: 0.9rem; }
   .panel__filtros { grid-template-columns: 1fr; }
   .ficha__datos dl { grid-template-columns: 1fr; }
   .ficha__datos dd { margin-bottom: 0.4rem; }

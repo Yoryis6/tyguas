@@ -177,10 +177,10 @@ where schemaname = 'public' and 'anon' = any (roles)
 -- from public.solicitudes where mensaje = 'PRUEBA-A';
 
 -- ===================================================== Inscripciones («Únete al grupo»)
--- c0a1 hace de líder; c0b2 es una persona con sesión que NO es líder.
+-- c0a1 hace de líder (administrador); c0b2 es una persona con sesión que NO es líder.
 select pg_temp.salir();
-insert into public.lideres (usuario_id, nombre)
-  values ('00000000-0000-0000-0000-00000000c0a1', 'PRUEBA Líder');
+insert into public.lideres (usuario_id, nombre, rol)
+  values ('00000000-0000-0000-0000-00000000c0a1', 'PRUEBA Líder', 'administrador');
 insert into public.ajustes_privados (clave, valor) values ('PRUEBA-CLAVE', 'PRUEBA-SECRETO');
 
 -- Arma la llamada al formulario tal como la haría el navegador: un formulario completo y
@@ -333,6 +333,123 @@ select 'La descarga quedó en el registro con el líder que la hizo',
 from public.registro_cambios
 where accion = 'descargar_inscripciones' and usuario_id = '00000000-0000-0000-0000-00000000c0a1'
   and detalle->>'cantidad' = '2';
+
+-- ===================================================== Roles, códigos de activación y cuentas externas
+-- c0a1 = administrador (ya creado arriba); c0c3 = asistente; c0e5 = otro administrador.
+select pg_temp.salir();
+insert into auth.users (id, email, aud, role, email_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000c0c3', 'asistente@prueba.co', 'authenticated', 'authenticated', now()),
+  ('00000000-0000-0000-0000-00000000c0e5', 'admin2@prueba.co', 'authenticated', 'authenticated', now());
+insert into public.lideres (usuario_id, nombre, rol) values
+  ('00000000-0000-0000-0000-00000000c0c3', 'PRUEBA Asistente', 'asistente'),
+  ('00000000-0000-0000-0000-00000000c0e5', 'PRUEBA Admin2', 'administrador');
+create temp table codigos (codigo text) on commit drop;
+grant all on codigos to authenticated;
+
+-- Asistente: trabaja con inscripciones, pero no descarga ni designa
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');
+insert into r (prueba, resultado, detalle)
+select 'El asistente SÍ ve las inscripciones (con datos de salud)',
+  case when count(*) = 2 and bool_and(tipo_sangre is not null) then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.inscripciones where nombres = 'PRUEBA';
+select pg_temp.con_permiso('El asistente SÍ cambia el estado de una inscripción',
+  'select public.actualizar_inscripcion((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''aprobado'', ''PRUEBA-NOTA'')');
+select pg_temp.debe_fallar('El asistente NO descarga el Excel',
+  'select public.registrar_descarga(1)');
+select pg_temp.debe_fallar('El asistente NO designa roles',
+  'select public.designar((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''asistente'')');
+select pg_temp.sin_lectura('El asistente NO ve al resto del equipo',
+  'select count(*) from public.lideres where nombre like ''PRUEBA Admin%''');
+select pg_temp.sin_lectura('El asistente NO ve los códigos de activación',
+  'select count(*) from public.nombramientos');
+
+-- Administrador: designa asistentes, pero no administradores ni toca a sus iguales
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
+select pg_temp.debe_fallar('Un administrador NO nombra administradores (solo el principal)',
+  'select public.designar((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''administrador'')');
+select pg_temp.debe_fallar('Un administrador NO nombra principal a nadie',
+  'select public.designar((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''principal'')');
+select pg_temp.debe_fallar('NO se da un rol a una inscripción sin aprobar',
+  'select public.designar((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''MENOR''), ''asistente'')');
+select pg_temp.debe_fallar('Un administrador NO le quita el rol a otro administrador',
+  'select public.quitar_rol(''00000000-0000-0000-0000-00000000c0e5'')');
+select pg_temp.con_permiso('Un administrador SÍ designa asistente a un inscrito aprobado (código)',
+  'insert into codigos select public.designar((select id from public.inscripciones where nombres = ''PRUEBA'' and apellidos = ''ADULTO''), ''asistente'')->>''codigo''');
+insert into r (prueba, resultado, detalle)
+select 'El administrador ve el equipo y el código pendiente (sin su huella)',
+  case when (select count(*) from public.lideres where nombre like 'PRUEBA%') = 3
+        and (select count(*) from public.nombramientos where correo = 'adulto@prueba.co' and usado_en is null) = 1
+       then 'OK' else 'FALLA' end, '';
+select pg_temp.sin_lectura('Nadie lee la huella del código desde la API',
+  'select count(codigo_hash) from public.nombramientos');
+
+-- Activación de la cuenta con el código (como lo haría Supabase Auth)
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El filtro deja crear la cuenta con el código correcto',
+  case when public.hook_antes_de_crear_usuario(jsonb_build_object('user', jsonb_build_object(
+         'email', 'adulto@prueba.co', 'app_metadata', jsonb_build_object('provider', 'email'),
+         'user_metadata', jsonb_build_object('codigo', (select codigo from codigos))))) = '{}'::jsonb
+       then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'El filtro rechaza un código equivocado',
+  case when public.hook_antes_de_crear_usuario(jsonb_build_object('user', jsonb_build_object(
+         'email', 'adulto@prueba.co', 'app_metadata', jsonb_build_object('provider', 'email'),
+         'user_metadata', jsonb_build_object('codigo', 'AAAAAAAAAAAA')))) ? 'error'
+       then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'El filtro rechaza una cuenta con correo sin código',
+  case when public.hook_antes_de_crear_usuario(jsonb_build_object('user', jsonb_build_object(
+         'email', 'intruso@prueba.co', 'app_metadata', jsonb_build_object('provider', 'email'),
+         'user_metadata', '{}'::jsonb))) ? 'error'
+       then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'El filtro deja entrar cuentas de Google y Microsoft',
+  case when public.hook_antes_de_crear_usuario(jsonb_build_object('user', jsonb_build_object(
+         'email', 'x@gmail.com', 'app_metadata', jsonb_build_object('provider', 'google'), 'user_metadata', '{}'::jsonb))) = '{}'::jsonb
+        and public.hook_antes_de_crear_usuario(jsonb_build_object('user', jsonb_build_object(
+         'email', 'x@outlook.com', 'app_metadata', jsonb_build_object('provider', 'azure'), 'user_metadata', '{}'::jsonb))) = '{}'::jsonb
+       then 'OK' else 'FALLA' end, '';
+
+insert into auth.users (id, email, aud, role, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000c0f6', 'adulto@prueba.co', 'authenticated', 'authenticated', now(),
+   jsonb_build_object('codigo', (select codigo from codigos))),
+  ('00000000-0000-0000-0000-00000000c0f7', 'intruso@prueba.co', 'authenticated', 'authenticated', now(),
+   jsonb_build_object('codigo', 'AAAAAAAAAAAA'));
+insert into r (prueba, resultado, detalle)
+select 'Con el código correcto la cuenta queda como asistente y el código se gasta',
+  case when (select rol from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c0f6') = 'asistente'
+        and (select usado_en is not null from public.nombramientos where correo = 'adulto@prueba.co' and not anulado)
+        and (select not (raw_user_meta_data ? 'codigo') from auth.users where id = '00000000-0000-0000-0000-00000000c0f6')
+       then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'Con un código equivocado la cuenta NO recibe ningún rol',
+  case when not exists (select 1 from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c0f7')
+       then 'OK' else 'FALLA' end, '';
+
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
+select pg_temp.con_permiso('Un administrador SÍ le quita el rol a un asistente',
+  'select public.quitar_rol(''00000000-0000-0000-0000-00000000c0f6'')');
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0f6');
+select pg_temp.sin_lectura('Sin rol, la persona ya NO ve las inscripciones',
+  'select count(*) from public.inscripciones where nombres = ''PRUEBA''');
+
+-- Inscripción con cuenta (Google o Microsoft): se liga a la cuenta y usa su correo verificado
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.con_permiso('Una persona con cuenta SÍ se inscribe',
+  pg_temp.inscribir('{"apellidos": "CON-CUENTA", "celular": "3009999998", "correo": "otro-correo@prueba.co"}'));
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'La inscripción con cuenta queda ligada a ella y con su correo verificado',
+  case when usuario_id = '00000000-0000-0000-0000-00000000c0b2' and correo = 'cliente.b@prueba.co' then 'OK' else 'FALLA' end, ''
+from public.inscripciones where nombres = 'PRUEBA' and apellidos = 'CON-CUENTA';
+insert into r (prueba, resultado, detalle)
+select 'La inscripción sin cuenta queda sin ligar',
+  case when usuario_id is null then 'OK' else 'FALLA' end, ''
+from public.inscripciones where nombres = 'PRUEBA' and apellidos = 'ADULTO';
 
 -- ===================================================== Resultado
 select pg_temp.salir();

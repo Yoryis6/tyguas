@@ -8,5 +8,5 @@
    ===================================================================== */
 window.TYGUAS_CONFIG = Object.freeze({
   supabaseUrl: "https://qicekejixastaehvffev.supabase.co",
-  supabaseClavePublica: "" // Por definir: sb_publishable_… del proyecto tyguas
+  supabaseClavePublica: "sb_publishable_w1NSIALzoWSyeLiHhnjE5A_3PjL7zdY" // clave pública del proyecto tyguas
 });

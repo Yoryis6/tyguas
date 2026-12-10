@@ -65,6 +65,8 @@ jobs:
           paginas=("${{ env.CARPETA_SITIO }}"/**/*.html)
           if [ ${#paginas[@]} -eq 0 ]; then echo "Todavía no hay páginas"; exit 0; fi
           npx --yes html-validate "${paginas[@]}"
+      # --fallback-extensions html: Cloudflare Pages sirve /panel desde panel.html (direcciones
+      # sin «.html»); sin esto el revisor creía rotos esos enlaces (falló así el 2026-12-10).
       - name: Buscar enlaces rotos
         if: hashFiles('dist/**/*.html') != ''
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
@@ -73,6 +75,7 @@ jobs:
             --no-progress
             --max-retries 2
             --accept "200..=299,403,429"
+            --fallback-extensions html
             --root-dir "${{ github.workspace }}/${{ env.CARPETA_SITIO }}"
             "${{ env.CARPETA_SITIO }}/**/*.html"
 

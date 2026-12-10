@@ -1,11 +1,14 @@
 /* =====================================================================
    TYGUAS del Páramo — panel de líderes (panel.html, dirección /panel)
-   - Inicio de sesión con usuario y contraseña de Supabase (cuentas creadas
-     por el administrador; no hay registro libre).
-   - Solo entra quien está en la tabla «lideres» y activo (la base lo exige con RLS).
-   - Lista de inscripciones con filtros, ficha completa de cada una, cambio de
-     estado y notas internas (función actualizar_inscripcion, deja registro).
-   - Descarga de todas las inscripciones en Excel (queda registro de cada descarga).
+   - Ingreso con correo y contraseña, o con Google o Microsoft.
+   - «Activar mi cuenta»: quien recibió un código de activación crea aquí su
+     contraseña (el código lo valida el servidor).
+   - Solo entra quien es líder activo (tabla «lideres»; la base lo exige con RLS).
+   - Roles: root > principal > administrador > asistente. El panel muestra a
+     cada uno solo lo que puede hacer, pero quien decide es siempre la base.
+   - Inscripciones: lista con filtros, ficha, estado y notas; dar rol (admins).
+   - Excel con todas las inscripciones (solo administradores; queda registro).
+   - Equipo (solo administradores): roles activos y códigos pendientes.
    Todo dato que viene de la base se pinta con textContent, nunca con innerHTML.
    La sesión se guarda en sessionStorage: se borra al cerrar la pestaña.
    ===================================================================== */
@@ -17,11 +20,16 @@
   var CLAVE = config.supabaseClavePublica;
   var LLAVE_SESION = "tyguas_panel_sesion";
   var MINUTOS_INACTIVIDAD = 30;
+  var DIRECCION_PANEL = window.location.origin + "/panel";
+
+  var NIVEL = { root: 4, principal: 3, administrador: 2, asistente: 1 };
+  var NOMBRE_ROL = { root: "Super root", principal: "Administrador principal", administrador: "Administrador", asistente: "Asistente" };
 
   var $ = function (id) { return document.getElementById(id); };
   var vistaIngreso = $("vista-ingreso");
   var vistaPanel = $("vista-panel");
   var formIngreso = $("form-ingreso");
+  var formActivar = $("form-activar");
   var mensajeIngreso = $("ingreso-mensaje");
   var botonIngresar = $("ingresar");
   var mensajePanel = $("panel-mensaje");
@@ -29,7 +37,7 @@
   var ficha = $("ficha");
 
   var inscripciones = [];
-  var lider = null;
+  var lider = null;          // { nombre, rol, nivel }
   var actualId = null;
   var temporizador = null;
 
@@ -62,6 +70,7 @@
     ["codigo", "Código", "codigo", "Inscripción"],
     ["creada_en", "Fecha de inscripción", "fecha_hora", "Inscripción"],
     ["estado", "Estado", "estado", "Inscripción"],
+    ["usuario_id", "Se inscribió con cuenta de Google o Microsoft", "con_cuenta", "Inscripción"],
     ["nombres", "Nombres", "", "Datos personales"],
     ["apellidos", "Apellidos", "", "Datos personales"],
     ["fecha_nacimiento", "Fecha de nacimiento", "", "Datos personales"],
@@ -140,6 +149,7 @@
   // Valor legible de un campo («para Excel» deja la edad como número)
   function valor(fila, campo, tipo, paraExcel) {
     if (tipo === "edad") return edad(fila.fecha_nacimiento);
+    if (tipo === "con_cuenta") return fila.usuario_id ? "Sí" : "No";
     var v = fila[campo];
     if (v === null || v === undefined || v === "") return "";
     if (tipo === "codigo") return String(v).slice(0, 8).toUpperCase();
@@ -153,25 +163,29 @@
   }
 
   function nombreCompleto(f) { return (f.nombres || "") + " " + (f.apellidos || ""); }
+  function esAdmin() { return lider && lider.nivel >= 2; }
 
   // =================================================== Sesión
   function leerSesion() {
     try { return JSON.parse(sessionStorage.getItem(LLAVE_SESION)); } catch (e) { return null; }
   }
   function guardarSesion(datos) {
+    var anterior = leerSesion() || {};
     sessionStorage.setItem(LLAVE_SESION, JSON.stringify({
       access_token: datos.access_token,
       refresh_token: datos.refresh_token,
       expira: Date.now() + (datos.expires_in || 3600) * 1000,
-      correo: datos.user && datos.user.email
+      usuario_id: (datos.user && datos.user.id) || anterior.usuario_id || null
     }));
   }
   function borrarSesion() { sessionStorage.removeItem(LLAVE_SESION); }
 
-  function pedirAuth(ruta, cuerpo) {
+  function pedirAuth(ruta, cuerpo, metodo, token) {
+    var cabeceras = { "Content-Type": "application/json", apikey: CLAVE };
+    if (token) cabeceras.Authorization = "Bearer " + token;
     return fetch(URL_BASE + "/auth/v1/" + ruta, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: CLAVE },
+      method: metodo || "POST",
+      headers: cabeceras,
       body: JSON.stringify(cuerpo)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, cuerpo: j }; });
@@ -224,32 +238,39 @@
     mostrarMensajePanel(err && err.paraPersona ? err.message : "No hay conexión en este momento. Revisa tu internet.");
   }
 
-  // =================================================== Ingreso y salida
+  function sinConexion(err) {
+    return !err || !err.message || err.message === "Failed to fetch" || err.message === "sin-sesion";
+  }
+
+  // =================================================== Ingreso
+  function avisoIngreso(texto) {
+    mensajeIngreso.textContent = texto;
+    mensajeIngreso.hidden = !texto;
+  }
+
   function mostrarIngreso(texto) {
+    lider = null;
     vistaPanel.hidden = true;
     vistaIngreso.hidden = false;
     inscripciones = [];
     cuerpoTabla.replaceChildren();
     if (ficha.open) ficha.close();
-    if (texto) { mensajeIngreso.textContent = texto; mensajeIngreso.hidden = false; }
-    formIngreso.elements.correo.focus();
+    avisoIngreso(texto || "");
+  }
+
+  function faltaClave() {
+    if (CLAVE) return false;
+    avisoIngreso("El panel todavía no está conectado a la base de datos (falta la clave pública en config.js).");
+    return true;
   }
 
   formIngreso.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    mensajeIngreso.hidden = true;
+    avisoIngreso("");
     var correo = formIngreso.elements.correo.value.trim();
     var clave = formIngreso.elements.contrasena.value;
-    if (!correo || !clave) {
-      mensajeIngreso.textContent = "Escribe tu correo y tu contraseña.";
-      mensajeIngreso.hidden = false;
-      return;
-    }
-    if (!CLAVE) {
-      mensajeIngreso.textContent = "El panel todavía no está conectado a la base de datos (falta la clave pública en config.js).";
-      mensajeIngreso.hidden = false;
-      return;
-    }
+    if (!correo || !clave) { avisoIngreso("Escribe tu correo y tu contraseña."); return; }
+    if (faltaClave()) return;
     botonIngresar.disabled = true;
     botonIngresar.textContent = "Ingresando…";
     pedirAuth("token?grant_type=password", { email: correo, password: clave })
@@ -264,9 +285,7 @@
         return entrar();
       })
       .catch(function (err) {
-        mensajeIngreso.textContent = err && err.message && err.message !== "Failed to fetch" && err.message !== "sin-sesion"
-          ? err.message : "No hay conexión en este momento. Revisa tu internet.";
-        mensajeIngreso.hidden = false;
+        avisoIngreso(sinConexion(err) ? "No hay conexión en este momento. Revisa tu internet." : err.message);
       })
       .then(function () {
         botonIngresar.disabled = false;
@@ -274,27 +293,94 @@
       });
   });
 
+  // Google y Microsoft
+  document.querySelectorAll("[data-proveedor]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (faltaClave()) return;
+      window.TyguasCuentas.ir(b.getAttribute("data-proveedor"), DIRECCION_PANEL);
+    });
+  });
+
+  // «Activar mi cuenta» con el código que dio el administrador
+  $("mostrar-activar").addEventListener("click", function () {
+    formActivar.hidden = !formActivar.hidden;
+    if (!formActivar.hidden) formActivar.elements.correo.focus();
+  });
+
+  formActivar.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    avisoIngreso("");
+    var el = formActivar.elements;
+    var correo = el.correo.value.trim().toLowerCase();
+    var codigo = el.codigo.value.trim().toUpperCase().replace(/\s/g, "");
+    var clave = el.contrasena.value;
+    if (!correo || !codigo || !clave) { avisoIngreso("Escribe tu correo, el código y una contraseña."); return; }
+    if (!/^[0-9A-F]{12}$/.test(codigo)) { avisoIngreso("El código tiene 12 caracteres (números y letras de la A a la F)."); return; }
+    if (clave.length < 10) { avisoIngreso("La contraseña debe tener al menos 10 caracteres."); return; }
+    if (clave !== el.repetir.value) { avisoIngreso("Las dos contraseñas no coinciden."); return; }
+    if (faltaClave()) return;
+    var boton = $("activar");
+    boton.disabled = true;
+    boton.textContent = "Activando…";
+    pedirAuth("signup", { email: correo, password: clave, data: { codigo: codigo } })
+      .then(function (r) {
+        if (!r.ok) {
+          throw new Error((r.cuerpo && (r.cuerpo.msg || r.cuerpo.message)) ||
+            "No pudimos activar la cuenta. Revisa el correo y el código, o pídele uno nuevo al administrador.");
+        }
+        if (!r.cuerpo.access_token) {
+          throw new Error("Cuenta creada. Revisa tu correo para confirmarla y luego ingresa.");
+        }
+        guardarSesion(r.cuerpo);
+        formActivar.reset();
+        formActivar.hidden = true;
+        return entrar();
+      })
+      .catch(function (err) {
+        avisoIngreso(sinConexion(err) ? "No hay conexión en este momento. Revisa tu internet." : err.message);
+      })
+      .then(function () {
+        boton.disabled = false;
+        boton.textContent = "Activar mi cuenta";
+      });
+  });
+
   // Comprueba que la cuenta sea de un líder activo y abre el panel
   function entrar() {
-    return api("lideres?select=nombre,rol,activo").then(function (filas) {
-      var yo = (filas || [])[0];
-      if (!yo || !yo.activo) {
-        cerrarSesion("Tu cuenta no tiene permiso para entrar al panel. Habla con el administrador.");
-        return;
-      }
-      lider = yo;
-      $("lider-nombre").textContent = yo.nombre;
-      vistaIngreso.hidden = true;
-      vistaPanel.hidden = false;
-      reiniciarInactividad();
-      return cargar();
-    });
+    return sesionVigente()
+      .then(function (s) {
+        if (s.usuario_id) return s.usuario_id;
+        return window.TyguasCuentas.usuario(s.access_token).then(function (u) {
+          s.usuario_id = u.id;
+          sessionStorage.setItem(LLAVE_SESION, JSON.stringify(s));
+          return u.id;
+        });
+      })
+      .then(function (uid) {
+        return api("lideres?select=nombre,rol,activo&usuario_id=eq." + encodeURIComponent(uid));
+      })
+      .then(function (filas) {
+        var yo = (filas || [])[0];
+        if (!yo || !yo.activo) {
+          cerrarSesion("Tu cuenta no tiene un rol en el panel. Si eres del equipo, pídele al administrador que te lo dé.");
+          return;
+        }
+        lider = { nombre: yo.nombre, rol: yo.rol, nivel: NIVEL[yo.rol] || 0 };
+        $("lider-nombre").textContent = yo.nombre;
+        $("lider-rol").textContent = NOMBRE_ROL[yo.rol] || yo.rol;
+        // Lo que solo ven los administradores (la base igual lo exige)
+        document.querySelectorAll(".solo-admin").forEach(function (e) { e.hidden = !esAdmin(); });
+        vistaIngreso.hidden = true;
+        vistaPanel.hidden = false;
+        mostrarPestana("inscripciones");
+        reiniciarInactividad();
+        return cargar();
+      });
   }
 
   function cerrarSesion(texto) {
     var s = leerSesion();
     borrarSesion();
-    lider = null;
     if (s) {
       fetch(URL_BASE + "/auth/v1/logout", {
         method: "POST",
@@ -314,6 +400,43 @@
     }, MINUTOS_INACTIVIDAD * 60000);
   }
   ["click", "keydown"].forEach(function (t) { document.addEventListener(t, function () { if (lider) reiniciarInactividad(); }); });
+
+  // =================================================== Cambiar mi contraseña
+  $("form-contrasena").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var el = ev.target.elements;
+    var aviso = $("contrasena-mensaje");
+    aviso.className = "panel__aviso";
+    if (el.nueva.value.length < 10) { aviso.textContent = "La contraseña debe tener al menos 10 caracteres."; aviso.hidden = false; return; }
+    if (el.nueva.value !== el.repetir.value) { aviso.textContent = "Las dos contraseñas no coinciden."; aviso.hidden = false; return; }
+    sesionVigente()
+      .then(function (s) { return pedirAuth("user", { password: el.nueva.value }, "PUT", s.access_token); })
+      .then(function (r) {
+        if (!r.ok) throw new Error((r.cuerpo && (r.cuerpo.msg || r.cuerpo.message)) || "No se pudo cambiar la contraseña.");
+        ev.target.reset();
+        aviso.className = "panel__aviso panel__aviso--ok";
+        aviso.textContent = "Contraseña cambiada.";
+        aviso.hidden = false;
+      })
+      .catch(function (err) {
+        aviso.textContent = sinConexion(err) ? "No hay conexión en este momento." : err.message;
+        aviso.hidden = false;
+      });
+  });
+
+  // =================================================== Pestañas
+  var pestanas = Array.prototype.slice.call(document.querySelectorAll("[data-pestana]"));
+  function mostrarPestana(nombre) {
+    pestanas.forEach(function (b) {
+      var activa = b.getAttribute("data-pestana") === nombre;
+      b.setAttribute("aria-selected", activa ? "true" : "false");
+      $("pestana-" + b.getAttribute("data-pestana")).hidden = !activa;
+    });
+    if (nombre === "equipo") cargarEquipo();
+  }
+  pestanas.forEach(function (b) {
+    b.addEventListener("click", function () { mostrarPestana(b.getAttribute("data-pestana")); });
+  });
 
   // =================================================== Lista de inscripciones
   function mostrarMensajePanel(t) { mensajePanel.textContent = t; mensajePanel.hidden = false; }
@@ -350,8 +473,17 @@
     return c;
   }
 
+  function boton(texto, clase, alPulsar, etiqueta) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "boton boton--chico " + clase;
+    b.textContent = texto;
+    if (etiqueta) b.setAttribute("aria-label", etiqueta);
+    b.addEventListener("click", alPulsar);
+    return b;
+  }
+
   function pintar() {
-    // Conteo por estado
     ["pendiente", "aprobado", "rechazado", "inactivo"].forEach(function (e) {
       $("cuenta-" + e).textContent = inscripciones.filter(function (f) { return f.estado === e; }).length;
     });
@@ -374,13 +506,8 @@
       celdaEstado.appendChild(chip);
       tr.appendChild(celdaEstado);
       var celdaVer = document.createElement("td");
-      var ver = document.createElement("button");
-      ver.type = "button";
-      ver.className = "boton boton--chico boton--borde-oscuro";
-      ver.textContent = "Ver y actualizar";
-      ver.setAttribute("aria-label", "Ver y actualizar la inscripción de " + nombreCompleto(f));
-      ver.addEventListener("click", function () { abrirFicha(f.id); });
-      celdaVer.appendChild(ver);
+      celdaVer.appendChild(boton("Ver y actualizar", "boton--borde-oscuro", function () { abrirFicha(f.id); },
+        "Ver y actualizar la inscripción de " + nombreCompleto(f)));
       tr.appendChild(celdaVer);
       cuerpoTabla.appendChild(tr);
     });
@@ -395,6 +522,8 @@
     if (!f) return;
     actualId = id;
     $("ficha-mensaje").hidden = true;
+    $("rol-mensaje").hidden = true;
+    $("rol-codigo").hidden = true;
     pintarFicha(f);
     $("ficha-estado").value = f.estado;
     $("ficha-notas").value = f.notas_lider || "";
@@ -406,8 +535,28 @@
     $("ficha-titulo").textContent = nombreCompleto(f);
 
     // Enlace directo a WhatsApp de la persona (solo dígitos, con el 57 de Colombia)
-    var wa = $("ficha-whatsapp");
-    wa.href = "https://wa.me/57" + String(f.celular).replace(/\D/g, "");
+    $("ficha-whatsapp").href = "https://wa.me/57" + String(f.celular).replace(/\D/g, "");
+
+    // Dar rol: solo administradores, solo con la inscripción aprobada y solo roles menores al propio
+    var cajaRol = $("ficha-rol");
+    cajaRol.hidden = !esAdmin();
+    if (esAdmin()) {
+      var select = $("rol-elegido");
+      select.replaceChildren();
+      ["asistente", "administrador", "principal"].forEach(function (r) {
+        if (NIVEL[r] < lider.nivel) {
+          var o = document.createElement("option");
+          o.value = r;
+          o.textContent = NOMBRE_ROL[r];
+          select.appendChild(o);
+        }
+      });
+      var aprobada = f.estado === "aprobado";
+      $("rol-dar").disabled = !aprobada;
+      $("rol-nota").textContent = aprobada
+        ? "Si la persona ya tiene cuenta (por ejemplo, entró con Google o Microsoft con este mismo correo), el rol queda de una vez. Si no, te damos un código de activación para entregarle."
+        : "Para darle un rol, primero aprueba su inscripción.";
+    }
 
     var cont = $("ficha-datos");
     cont.replaceChildren();
@@ -415,7 +564,7 @@
     var dl = null;
     CAMPOS.forEach(function (c) {
       if (c[3] === "Acudiente (menores)" && !f.acudiente_nombre) return;
-      if (c[0] === "notas_lider") return; // se edita abajo
+      if (c[0] === "notas_lider") return; // se edita arriba
       if (c[3] !== grupoActual) {
         grupoActual = c[3];
         var h = document.createElement("h3");
@@ -438,10 +587,10 @@
 
   $("ficha-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var boton = $("ficha-guardar");
+    var b = $("ficha-guardar");
     var aviso = $("ficha-mensaje");
-    boton.disabled = true;
-    boton.textContent = "Guardando…";
+    b.disabled = true;
+    b.textContent = "Guardando…";
     aviso.hidden = true;
     api("rpc/actualizar_inscripcion", {
       metodo: "POST",
@@ -467,20 +616,128 @@
         aviso.hidden = false;
       })
       .then(function () {
-        boton.disabled = false;
-        boton.textContent = "Guardar cambios";
+        b.disabled = false;
+        b.textContent = "Guardar cambios";
       });
   });
 
-  // =================================================== Descarga en Excel
+  // Dar un rol a la persona de la ficha
+  $("rol-dar").addEventListener("click", function () {
+    var f = inscripciones.filter(function (x) { return x.id === actualId; })[0];
+    var rol = $("rol-elegido").value;
+    if (!f || !rol) return;
+    if (!window.confirm("¿Darle a " + nombreCompleto(f) + " el rol de " + NOMBRE_ROL[rol] + "?")) return;
+    var aviso = $("rol-mensaje");
+    var cajaCodigo = $("rol-codigo");
+    aviso.hidden = true;
+    cajaCodigo.hidden = true;
+    $("rol-dar").disabled = true;
+    api("rpc/designar", { metodo: "POST", cuerpo: { p_inscripcion_id: f.id, p_rol: rol } })
+      .then(function (r) {
+        aviso.className = "panel__aviso panel__aviso--ok";
+        if (r.modo === "directo") {
+          aviso.textContent = "Listo: " + nombreCompleto(f) + " ya es " + NOMBRE_ROL[r.rol] + ". Puede entrar al panel con su cuenta.";
+        } else {
+          aviso.textContent = "Código creado. Entrégaselo a " + nombreCompleto(f) + " por WhatsApp o en persona. Solo se muestra esta vez.";
+          $("rol-codigo-valor").textContent = r.codigo;
+          var vence = formatoFechaHora.format(new Date(r.expira_en));
+          $("rol-codigo-mensaje").value =
+            "Hola " + f.nombres + ", te dimos el rol de " + NOMBRE_ROL[r.rol] + " en el panel de TYGUAS del Páramo Colombia. " +
+            "Entra a " + DIRECCION_PANEL + ", pulsa «Activar mi cuenta» y escribe tu correo (" + r.correo + "), " +
+            "este código: " + r.codigo + " y la contraseña que quieras. El código sirve una sola vez y vence el " + vence + ".";
+          cajaCodigo.hidden = false;
+        }
+        aviso.hidden = false;
+      })
+      .catch(function (err) {
+        aviso.className = "panel__aviso";
+        aviso.textContent = err && err.paraPersona ? err.message : "No se pudo dar el rol. Revisa tu conexión.";
+        aviso.hidden = false;
+      })
+      .then(function () { $("rol-dar").disabled = false; });
+  });
+
+  $("rol-copiar").addEventListener("click", function () {
+    var texto = $("rol-codigo-mensaje").value;
+    var listo = function () { $("rol-copiar").textContent = "Mensaje copiado"; };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(texto).then(listo, function () { $("rol-codigo-mensaje").select(); });
+    } else {
+      $("rol-codigo-mensaje").select();
+    }
+  });
+
+  // =================================================== Equipo (solo administradores)
+  function cargarEquipo() {
+    if (!esAdmin()) return;
+    var aviso = $("equipo-mensaje");
+    aviso.hidden = true;
+    Promise.all([
+      api("lideres?select=usuario_id,nombre,correo,rol,activo,actualizado_en&order=activo.desc,nombre.asc"),
+      api("nombramientos?select=id,nombre,correo,rol,expira_en&usado_en=is.null&anulado=is.false&order=creado_en.desc")
+    ])
+      .then(function (res) { pintarEquipo(res[0] || [], res[1] || []); })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { manejarError(err); return; }
+        aviso.className = "panel__aviso";
+        aviso.textContent = err && err.paraPersona ? err.message : "No se pudo cargar el equipo.";
+        aviso.hidden = false;
+      });
+  }
+
+  function pintarEquipo(equipo, codigos) {
+    var cuerpo = $("equipo-cuerpo");
+    cuerpo.replaceChildren();
+    equipo.forEach(function (m) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(m.nombre));
+      tr.appendChild(td(m.correo || "—"));
+      tr.appendChild(td(NOMBRE_ROL[m.rol] || m.rol));
+      tr.appendChild(td(m.activo ? "Activo" : "Sin acceso"));
+      var acciones = document.createElement("td");
+      if (m.activo && (NIVEL[m.rol] || 0) < lider.nivel) {
+        acciones.appendChild(boton("Quitar rol", "boton--borde-oscuro", function () {
+          if (!window.confirm("¿Quitarle el rol a " + m.nombre + "? Ya no podrá entrar al panel.")) return;
+          api("rpc/quitar_rol", { metodo: "POST", cuerpo: { p_usuario_id: m.usuario_id } })
+            .then(cargarEquipo)
+            .catch(manejarError);
+        }, "Quitarle el rol a " + m.nombre));
+      }
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+    var vencen = $("codigos-cuerpo");
+    vencen.replaceChildren();
+    codigos.forEach(function (c) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(c.nombre));
+      tr.appendChild(td(c.correo));
+      tr.appendChild(td(NOMBRE_ROL[c.rol] || c.rol));
+      tr.appendChild(td(formatoFechaHora.format(new Date(c.expira_en))));
+      var acciones = document.createElement("td");
+      if ((NIVEL[c.rol] || 0) < lider.nivel) {
+        acciones.appendChild(boton("Anular", "boton--borde-oscuro", function () {
+          if (!window.confirm("¿Anular el código de " + c.nombre + "? Ya no servirá para activar la cuenta.")) return;
+          api("rpc/anular_codigo", { metodo: "POST", cuerpo: { p_id: c.id } })
+            .then(cargarEquipo)
+            .catch(manejarError);
+        }, "Anular el código de " + c.nombre));
+      }
+      tr.appendChild(acciones);
+      vencen.appendChild(tr);
+    });
+    $("codigos-vacio").hidden = codigos.length > 0;
+  }
+
+  // =================================================== Descarga en Excel (solo administradores)
   $("descargar").addEventListener("click", function () {
-    if (!inscripciones.length) return;
+    if (!inscripciones.length || !esAdmin()) return;
     var ok = window.confirm(
       "El archivo trae datos de salud y de contacto de emergencia de " + inscripciones.length +
       " personas. Guárdalo en un lugar seguro y no lo compartas por grupos ni redes. ¿Descargar?");
     if (!ok) return;
-    var boton = $("descargar");
-    boton.disabled = true;
+    var b = $("descargar");
+    b.disabled = true;
     // Primero queda el registro de la descarga; si no se puede registrar, no se descarga
     api("rpc/registrar_descarga", { metodo: "POST", cuerpo: { p_cantidad: inscripciones.length } })
       .then(function () {
@@ -493,11 +750,17 @@
           window.TyguasExcel.crear("Inscripciones", encabezados, filas));
       })
       .catch(manejarError)
-      .then(function () { boton.disabled = false; });
+      .then(function () { b.disabled = false; });
   });
 
   // =================================================== Inicio
-  if (leerSesion()) {
+  var retorno = window.TyguasCuentas.leerRetorno();
+  if (retorno && retorno.error) {
+    mostrarIngreso(retorno.error);
+  } else if (retorno) {
+    guardarSesion(retorno);
+    entrar().catch(function (err) { mostrarIngreso(sinConexion(err) ? "No se pudo entrar. Intenta de nuevo." : err.message); });
+  } else if (leerSesion()) {
     entrar().catch(manejarError);
   } else {
     mostrarIngreso("");
