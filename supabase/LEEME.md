@@ -39,6 +39,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 2. `20261210170000_panel.sql` (estado, notas y registro de cambios)
 3. `20261210190000_roles.sql` (roles y códigos de activación)
 4. `20261210200000_cuentas_externas.sql` (inscribirse con Google o Microsoft)
+5. `20261210210000_rol_pendiente_con_google.sql` (el rol pendiente se aplica solo al entrar con Google o Microsoft)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y
@@ -91,8 +92,10 @@ on conflict (usuario_id) do update set rol = excluded.rol, activo = true;
 aprueba la inscripción, abre su ficha y usa **Dar rol**. Si la persona ya entró antes con Google o
 Microsoft, el rol se aplica de una vez. Si no, el panel muestra un **código de activación** (vence a
 los 7 días) y un mensaje para enviarle; ella entra a `/panel` → «Activar mi cuenta» con ese código.
-Si la persona prefiere Google o Microsoft: que entre primero una vez a `/panel` con esa cuenta (mismo
-correo de la inscripción) y después el administrador le da el rol, que se aplica de una vez.
+Si la persona prefiere Google o Microsoft, no necesita el código: basta con que entre a `/panel` con
+esa cuenta y el **mismo correo** de la inscripción (antes de que el código venza) y el rol le queda
+puesto solo. Solo pasa si el proveedor confirma que el correo es de ella; si no, el administrador
+vuelve a pulsar **Dar rol** y se aplica de una vez.
 
 Para quitar un rol se usa el botón **Quitar** en la pestaña **Equipo**. El historial queda en el
 registro de cambios.

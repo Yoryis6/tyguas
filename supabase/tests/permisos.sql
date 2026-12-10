@@ -451,6 +451,70 @@ select 'La inscripción sin cuenta queda sin ligar',
   case when usuario_id is null then 'OK' else 'FALLA' end, ''
 from public.inscripciones where nombres = 'PRUEBA' and apellidos = 'ADULTO';
 
+-- Rol pendiente que se aplica solo al entrar con Google o Microsoft (correo verificado)
+-- Tres inscritos aprobados, cada uno con un código pendiente de asistente y sin cuenta.
+select pg_temp.visitante();
+select pg_temp.con_permiso('Se inscribe quien después entrará con Google',
+  pg_temp.inscribir('{"apellidos": "GOOGLE", "celular": "3009999981", "correo": "google@prueba.co"}'));
+select pg_temp.con_permiso('Se inscribe quien después entrará con Microsoft',
+  pg_temp.inscribir('{"apellidos": "MICROSOFT", "celular": "3009999982", "correo": "microsoft@prueba.co"}'));
+select pg_temp.con_permiso('Se inscribe quien después creará cuenta sin código',
+  pg_temp.inscribir('{"apellidos": "SIN-CODIGO", "celular": "3009999983", "correo": "sincodigo@prueba.co"}'));
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
+select pg_temp.con_permiso('El administrador aprueba a los tres',
+  'select public.actualizar_inscripcion(id, ''aprobado'')
+     from public.inscripciones where nombres = ''PRUEBA'' and apellidos in (''GOOGLE'', ''MICROSOFT'', ''SIN-CODIGO'')');
+select pg_temp.con_permiso('El administrador da rol de asistente a los tres (código, no tienen cuenta)',
+  'select public.designar(id, ''asistente'')
+     from public.inscripciones where nombres = ''PRUEBA'' and apellidos in (''GOOGLE'', ''MICROSOFT'', ''SIN-CODIGO'')');
+select pg_temp.salir();
+
+-- Google con correo verificado: el rol queda de una vez
+insert into auth.users (id, email, aud, role, email_confirmed_at, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-00000000c1a1', 'google@prueba.co', 'authenticated', 'authenticated', now(),
+   '{"provider": "google", "providers": ["google"]}'::jsonb);
+insert into r (prueba, resultado, detalle)
+select 'Al entrar con Google, el rol pendiente queda puesto y el código gastado',
+  case when (select rol from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a1' and activo) = 'asistente'
+        and (select usado_en is not null from public.nombramientos where correo = 'google@prueba.co' and not anulado)
+        and exists (select 1 from public.registro_cambios
+                     where accion = 'rol_con_cuenta_externa' and usuario_id = '00000000-0000-0000-0000-00000000c1a1')
+       then 'OK' else 'FALLA' end, '';
+
+-- Microsoft sin correo verificado: no recibe rol hasta que el correo quede verificado
+insert into auth.users (id, email, aud, role, email_confirmed_at, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-00000000c1a2', 'microsoft@prueba.co', 'authenticated', 'authenticated', null,
+   '{"provider": "azure", "providers": ["azure"]}'::jsonb);
+insert into r (prueba, resultado, detalle)
+select 'Con Microsoft y el correo SIN verificar, NO recibe el rol',
+  case when not exists (select 1 from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a2')
+       then 'OK' else 'FALLA' end, '';
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-00000000c1a2';
+insert into r (prueba, resultado, detalle)
+select 'Cuando Microsoft verifica el correo, el rol pendiente queda puesto',
+  case when (select rol from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a2' and activo) = 'asistente'
+       then 'OK' else 'FALLA' end, '';
+
+-- Cuenta de correo y contraseña sin código: NO recibe el rol aunque el correo coincida
+insert into auth.users (id, email, aud, role, email_confirmed_at, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-00000000c1a3', 'sincodigo@prueba.co', 'authenticated', 'authenticated', now(),
+   '{"provider": "email", "providers": ["email"]}'::jsonb);
+insert into r (prueba, resultado, detalle)
+select 'Una cuenta con correo y contraseña SIN código NO recibe el rol pendiente',
+  case when not exists (select 1 from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a3')
+        and (select usado_en is null from public.nombramientos where correo = 'sincodigo@prueba.co' and not anulado)
+       then 'OK' else 'FALLA' end, '';
+
+-- Google con un correo que NO tiene nombramiento: entra sin rol
+insert into auth.users (id, email, aud, role, email_confirmed_at, raw_app_meta_data) values
+  ('00000000-0000-0000-0000-00000000c1a4', 'cualquiera@prueba.co', 'authenticated', 'authenticated', now(),
+   '{"provider": "google", "providers": ["google"]}'::jsonb);
+insert into r (prueba, resultado, detalle)
+select 'Una cuenta de Google sin nombramiento entra SIN rol',
+  case when not exists (select 1 from public.lideres where usuario_id = '00000000-0000-0000-0000-00000000c1a4')
+       then 'OK' else 'FALLA' end, '';
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;

@@ -554,7 +554,7 @@
       var aprobada = f.estado === "aprobado";
       $("rol-dar").disabled = !aprobada;
       $("rol-nota").textContent = aprobada
-        ? "Si la persona ya tiene cuenta (por ejemplo, entró con Google o Microsoft con este mismo correo), el rol queda de una vez. Si no, te damos un código de activación para entregarle."
+        ? "Si la persona ya tiene cuenta (por ejemplo, entró con Google o Microsoft con este mismo correo), el rol queda de una vez. Si no, te damos un código de activación para entregarle; y si en vez de usarlo entra con Google o Microsoft con este mismo correo, el rol también le queda puesto."
         : "Para darle un rol, primero aprueba su inscripción.";
     }
 
@@ -644,7 +644,8 @@
           $("rol-codigo-mensaje").value =
             "Hola " + f.nombres + ", te dimos el rol de " + NOMBRE_ROL[r.rol] + " en el panel de TYGUAS del Páramo Colombia. " +
             "Entra a " + DIRECCION_PANEL + ", pulsa «Activar mi cuenta» y escribe tu correo (" + r.correo + "), " +
-            "este código: " + r.codigo + " y la contraseña que quieras. El código sirve una sola vez y vence el " + vence + ".";
+            "este código: " + r.codigo + " y la contraseña que quieras. El código sirve una sola vez y vence el " + vence + ". " +
+            "Si prefieres, en lugar del código pulsa «Entrar con Google» o «Entrar con Microsoft» con ese mismo correo y el rol te queda puesto.";
           cajaCodigo.hidden = false;
         }
         aviso.hidden = false;
