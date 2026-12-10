@@ -5,6 +5,26 @@
    y con la paleta del escudo y del jersey oficial (ver CLAUDE.md, sección 2).
    ===================================================================== */
 
+/* ---------- Tipografías alojadas en el propio sitio (licencia OFL, ver public/fonts/LICENCIAS.md) ---------- */
+/* Montserrat variable: un solo archivo cubre todos los grosores de 400 a 800.
+   Subconjunto «latin»: incluye tildes, ñ, ü, ¿ y ¡ del español. */
+@font-face {
+  font-family: "Montserrat";
+  src: url("/public/fonts/montserrat.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap; /* Muestra el texto de inmediato con la letra del sistema mientras carga */
+}
+
+/* Allura: solo para el letrero manuscrito «Tyguas del Páramo Colombia» */
+@font-face {
+  font-family: "Allura";
+  src: url("/public/fonts/allura.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---------- Variables: paleta aprobada y medidas comunes ---------- */
 :root {
   /* Escudo oficial */
@@ -24,8 +44,7 @@
   --degradado-jersey:
     radial-gradient(ellipse at 0% 85%, rgb(90 30 26 / 0.85), transparent 45%),
     linear-gradient(180deg, var(--j-amarillo) 0%, var(--j-amarillo) 25%, var(--j-petroleo) 58%, var(--j-azul) 78%, var(--j-marino) 100%);
-  /* Tipografías: Montserrat y Allura se alojarán en /public/fonts/ cuando se aprueben;
-     mientras tanto se usan las del sistema. */
+  /* Tipografías aprobadas el 2026-12-10 (alojadas en /public/fonts/); las demás son respaldo */
   --letra: "Montserrat", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   --letra-manuscrita: "Allura", "Segoe Script", "Brush Script MT", cursive;
   --ancho: 1180px;
