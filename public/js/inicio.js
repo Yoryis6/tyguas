@@ -47,7 +47,7 @@
   function alDesplazar() {
     var y = window.scrollY;
     cabecera.classList.toggle("con-sombra", y > 10);
-    subir.classList.toggle("es-visible", y > 600);
+    if (subir) subir.classList.toggle("es-visible", y > 600); // la página de privacidad no lo tiene
   }
   window.addEventListener("scroll", alDesplazar, { passive: true });
   alDesplazar();
@@ -205,7 +205,8 @@
     actualizar();
   }
 
-  fetch("/public/data/salidas.json", { cache: "no-cache" })
+  // Solo en la página que tiene agenda (el inicio); las demás páginas no la cargan
+  if (document.getElementById("agenda-lista")) fetch("/public/data/salidas.json", { cache: "no-cache" })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (todas) {
       var ahora = Date.now();
@@ -218,5 +219,6 @@
     .catch(function () { /* Sin datos se quedan los mensajes de «pronto». */ });
 
   // ---------- Año del pie de página ----------
-  document.getElementById("anio").textContent = String(new Date().getFullYear());
+  var anio = document.getElementById("anio");
+  if (anio) anio.textContent = String(new Date().getFullYear());
 })();

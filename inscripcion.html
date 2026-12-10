@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inscripción | TYGUAS del Páramo Colombia</title>
+  <meta name="description" content="Inscríbete en TYGUAS del Páramo Colombia, comunidad de ciclomontañismo de Usme, Bogotá. Al terminar se habilita el botón para entrar al grupo de WhatsApp.">
+  <meta name="theme-color" content="#111110">
+  <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/public/img/icono-180.png">
+  <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/public/css/estilos.css?v=8">
+  <script src="/public/js/inicio.js?v=8" defer></script>
+  <script src="/public/js/inscripcion.js?v=8" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera" id="cabecera">
+    <div class="cabecera__fila">
+      <a class="marca" href="/" aria-label="TYGUAS del Páramo Colombia, ir al inicio">
+        <img src="/public/img/escudo-120.webp" alt="" width="40" height="46">
+        <span class="marca__texto">TYGUAS<span class="marca__sub">del Páramo Colombia</span></span>
+      </a>
+      <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu" id="menu-boton">
+        <span class="menu-boton__barras" aria-hidden="true"></span>
+        <span class="oculto">Abrir menú</span>
+      </button>
+      <nav class="menu" id="menu" aria-label="Principal">
+        <ul>
+          <li><a href="/#agenda">Agenda</a></li>
+          <li><a href="/#niveles">Niveles</a></li>
+          <li><a href="/#jersey">Jersey</a></li>
+          <li><a href="/#seguridad">Seguridad</a></li>
+          <li><a href="/#nosotros">Nosotros</a></li>
+          <li><a href="/#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="inscribir">
+    <div class="contenedor inscribir__caja">
+      <p class="antetitulo">Únete al grupo</p>
+      <h1 class="titulo-grande">Inscripción TYGUAS</h1>
+      <p class="inscribir__intro">Cuéntanos de ti y de tu bici para recomendarte las rutas adecuadas y cuidarte en la montaña. Los campos con <span class="obligatorio">*</span> son obligatorios.</p>
+
+      <noscript><p class="formulario__mensaje">Para inscribirte necesitas activar JavaScript en tu navegador, o escribirle por WhatsApp a Pablo Meriño (305 705 8843) o a Leonel Leal (300 338 8863).</p></noscript>
+
+      <!-- Indicador de progreso: lo actualiza public/js/inscripcion.js -->
+      <ol class="progreso" id="progreso" aria-label="Pasos de la inscripción">
+        <li><span>1</span> Tus datos</li>
+        <li><span>2</span> Contacto</li>
+        <li><span>3</span> Emergencia</li>
+        <li><span>4</span> Experiencia</li>
+        <li><span>5</span> Bicicleta</li>
+        <li><span>6</span> Autorizaciones</li>
+      </ol>
+
+      <form class="formulario inscripcion" id="form-inscripcion" novalidate>
+
+        <!-- ================= Paso 1. Tus datos ================= -->
+        <section class="paso" data-paso="1" aria-labelledby="paso1-titulo">
+          <h2 id="paso1-titulo">Paso 1 de 6 · Tus datos</h2>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-nombres">Nombres <span class="obligatorio">*</span></label>
+              <input id="f-nombres" name="nombres" type="text" autocomplete="given-name" required minlength="2" maxlength="60">
+            </div>
+            <div class="campo">
+              <label for="f-apellidos">Apellidos <span class="obligatorio">*</span></label>
+              <input id="f-apellidos" name="apellidos" type="text" autocomplete="family-name" required minlength="2" maxlength="60">
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-nacimiento">Fecha de nacimiento <span class="obligatorio">*</span></label>
+              <input id="f-nacimiento" name="fecha_nacimiento" type="date" autocomplete="bday" required min="1920-01-01" aria-describedby="f-edad">
+              <small id="f-edad" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="f-genero">Género <span class="opcional">(opcional)</span></label>
+              <select id="f-genero" name="genero">
+                <option value="">Elige una opción</option>
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="no_especifica">No deseo especificarlo</option>
+              </select>
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-ciudad">Ciudad o municipio <span class="obligatorio">*</span></label>
+              <input id="f-ciudad" name="ciudad" type="text" required minlength="2" maxlength="60" value="Bogotá">
+            </div>
+            <div class="campo">
+              <label for="f-barrio">Barrio o localidad <span class="opcional">(opcional)</span></label>
+              <input id="f-barrio" name="barrio" type="text" maxlength="80" placeholder="Ej.: Usme centro" aria-describedby="f-barrio-ayuda">
+              <small id="f-barrio-ayuda">No escribas tu dirección.</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= Paso 2. Contacto ================= -->
+        <section class="paso" data-paso="2" aria-labelledby="paso2-titulo">
+          <h2 id="paso2-titulo">Paso 2 de 6 · Contacto</h2>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-celular">Celular (WhatsApp) <span class="obligatorio">*</span></label>
+              <input id="f-celular" name="celular" type="tel" inputmode="numeric" autocomplete="tel" required maxlength="16" placeholder="300 123 4567">
+            </div>
+            <div class="campo">
+              <label for="f-correo">Correo electrónico <span class="obligatorio">*</span></label>
+              <input id="f-correo" name="correo" type="email" autocomplete="email" required maxlength="160">
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-instagram">Usuario de Instagram <span class="opcional">(opcional)</span></label>
+              <input id="f-instagram" name="instagram" type="text" maxlength="31" placeholder="@tuusuario">
+            </div>
+            <div class="campo">
+              <label for="f-preferido">¿Cómo prefieres que te contactemos? <span class="obligatorio">*</span></label>
+              <select id="f-preferido" name="contacto_preferido" required>
+                <option value="">Elige una opción</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="llamada">Llamada telefónica</option>
+                <option value="correo">Correo electrónico</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= Paso 3. Emergencia y salud ================= -->
+        <section class="paso" data-paso="3" aria-labelledby="paso3-titulo">
+          <h2 id="paso3-titulo">Paso 3 de 6 · Emergencia y salud</h2>
+          <p class="formulario__nota">Esta información será utilizada exclusivamente para situaciones de emergencia relacionadas con las actividades del grupo. Solo la ven los líderes.</p>
+          <div class="campo">
+            <label for="f-emergencia-nombre">Nombre del contacto de emergencia <span class="obligatorio">*</span></label>
+            <input id="f-emergencia-nombre" name="emergencia_nombre" type="text" required minlength="3" maxlength="120">
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-emergencia-parentesco">Parentesco o relación <span class="obligatorio">*</span></label>
+              <input id="f-emergencia-parentesco" name="emergencia_parentesco" type="text" required minlength="2" maxlength="40" placeholder="Ej.: mamá, esposo, hermana">
+            </div>
+            <div class="campo">
+              <label for="f-emergencia-celular">Celular del contacto <span class="obligatorio">*</span></label>
+              <input id="f-emergencia-celular" name="emergencia_celular" type="tel" inputmode="numeric" required maxlength="16">
+            </div>
+          </div>
+          <div class="campo">
+            <label for="f-emergencia-alterno">Otro número de contacto <span class="opcional">(opcional)</span></label>
+            <input id="f-emergencia-alterno" name="emergencia_alterno" type="tel" inputmode="numeric" maxlength="16">
+          </div>
+
+          <h3 class="formulario__subtitulo">Salud <span class="opcional">(voluntario)</span></h3>
+          <p class="formulario__nota">El tipo de sangre y la EPS son datos sensibles: no estás obligado a darlos, pero nos ayudan mucho si te pasa algo en la ruta.</p>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-sangre">Tipo de sangre <span class="opcional">(opcional)</span></label>
+              <select id="f-sangre" name="tipo_sangre">
+                <option value="">Prefiero no decirlo / no lo sé</option>
+                <option>O+</option><option>O-</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-eps">EPS <span class="opcional">(opcional)</span></label>
+              <input id="f-eps" name="eps" type="text" maxlength="80">
+            </div>
+          </div>
+          <fieldset class="campo campo-grupo" data-requerido>
+            <legend>¿Tienes alguna consideración de salud importante para las rutas? <span class="obligatorio">*</span></legend>
+            <div class="opciones">
+              <label><input type="radio" name="salud_consideracion" value="si"> Sí</label>
+              <label><input type="radio" name="salud_consideracion" value="no"> No</label>
+              <label><input type="radio" name="salud_consideracion" value="prefiero_no"> Prefiero no responder</label>
+            </div>
+          </fieldset>
+          <div class="campo" id="f-salud-detalle-caja" hidden>
+            <label for="f-salud-detalle">Si quieres, cuéntanos lo que debamos saber <span class="opcional">(opcional)</span></label>
+            <textarea id="f-salud-detalle" name="salud_detalle" rows="3" maxlength="500" aria-describedby="f-salud-ayuda"></textarea>
+            <small id="f-salud-ayuda">Por ejemplo: asma, alergias, uso de medicamentos. No necesitamos diagnósticos ni historias clínicas.</small>
+          </div>
+
+          <!-- Solo para menores de edad: lo muestra inscripcion.js según la fecha de nacimiento -->
+          <div class="formulario__acudiente" id="f-acudiente" hidden>
+            <h3 class="formulario__subtitulo">Padre, madre o acudiente</h3>
+            <p class="formulario__nota">Como eres menor de edad, necesitamos los datos de un adulto responsable. Un líder lo llamará para confirmar su autorización.</p>
+            <div class="campo-doble">
+              <div class="campo">
+                <label for="f-acudiente-nombre">Nombre completo <span class="obligatorio">*</span></label>
+                <input id="f-acudiente-nombre" name="acudiente_nombre" type="text" maxlength="120">
+              </div>
+              <div class="campo">
+                <label for="f-acudiente-relacion">Relación contigo <span class="obligatorio">*</span></label>
+                <input id="f-acudiente-relacion" name="acudiente_relacion" type="text" maxlength="40" placeholder="Ej.: mamá, papá, tío">
+              </div>
+            </div>
+            <div class="campo-doble">
+              <div class="campo">
+                <label for="f-acudiente-celular">Celular <span class="obligatorio">*</span></label>
+                <input id="f-acudiente-celular" name="acudiente_celular" type="tel" inputmode="numeric" maxlength="16">
+              </div>
+              <div class="campo">
+                <label for="f-acudiente-correo">Correo <span class="obligatorio">*</span></label>
+                <input id="f-acudiente-correo" name="acudiente_correo" type="email" maxlength="160">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= Paso 4. Experiencia ================= -->
+        <section class="paso" data-paso="4" aria-labelledby="paso4-titulo">
+          <h2 id="paso4-titulo">Paso 4 de 6 · Experiencia en MTB</h2>
+          <fieldset class="campo campo-grupo" data-requerido>
+            <legend>¿Practicas ciclismo actualmente? <span class="obligatorio">*</span></legend>
+            <div class="opciones">
+              <label><input type="radio" name="practica_actualmente" value="true"> Sí</label>
+              <label><input type="radio" name="practica_actualmente" value="false"> No</label>
+            </div>
+          </fieldset>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-tiempo">¿Hace cuánto practicas? <span class="obligatorio">*</span></label>
+              <select id="f-tiempo" name="tiempo_practica" required>
+                <option value="">Elige una opción</option>
+                <option value="comenzando">Estoy comenzando</option>
+                <option value="menos_6m">Menos de 6 meses</option>
+                <option value="6m_1a">Entre 6 meses y 1 año</option>
+                <option value="1a_3a">Entre 1 y 3 años</option>
+                <option value="mas_3a">Más de 3 años</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-nivel">Nivel de experiencia <span class="obligatorio">*</span></label>
+              <select id="f-nivel" name="nivel" required>
+                <option value="">Elige una opción</option>
+                <option value="principiante">Principiante: estoy aprendiendo</option>
+                <option value="intermedio">Intermedio: tengo experiencia en rutas MTB</option>
+                <option value="avanzado">Avanzado: hago rutas exigentes</option>
+                <option value="competitivo">Competitivo: participo en competencias</option>
+              </select>
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-frecuencia">¿Cada cuánto entrenas? <span class="obligatorio">*</span></label>
+              <select id="f-frecuencia" name="frecuencia" required>
+                <option value="">Elige una opción</option>
+                <option value="1_semana">Una vez por semana</option>
+                <option value="2_semana">Dos veces por semana</option>
+                <option value="3_4_semana">Tres o cuatro veces por semana</option>
+                <option value="mas_4_semana">Más de cuatro veces por semana</option>
+                <option value="ocasional">Ocasionalmente</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-distancia-habitual">Distancia que sueles recorrer <span class="opcional">(opcional)</span></label>
+              <select id="f-distancia-habitual" name="distancia_habitual">
+                <option value="">Elige una opción</option>
+                <option value="menos_15">Menos de 15 km</option>
+                <option value="15_30">Entre 15 y 30 km</option>
+                <option value="30_50">Entre 30 y 50 km</option>
+                <option value="50_80">Entre 50 y 80 km</option>
+                <option value="mas_80">Más de 80 km</option>
+                <option value="depende">Depende de la ruta</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="campo campo-grupo" data-requerido>
+            <legend>Terreno que prefieres (elige uno o varios) <span class="obligatorio">*</span></legend>
+            <div class="opciones opciones--fichas">
+              <label><input type="checkbox" name="terrenos" value="senderos"> Senderos naturales</label>
+              <label><input type="checkbox" name="terrenos" value="montana"> Montaña</label>
+              <label><input type="checkbox" name="terrenos" value="rurales"> Caminos rurales</label>
+              <label><input type="checkbox" name="terrenos" value="trochas"> Trochas</label>
+              <label><input type="checkbox" name="terrenos" value="descensos"> Descensos técnicos</label>
+              <label><input type="checkbox" name="terrenos" value="ascensos"> Ascensos exigentes</label>
+              <label><input type="checkbox" name="terrenos" value="mixtas"> Rutas mixtas</label>
+            </div>
+          </fieldset>
+          <div class="campo-doble">
+            <fieldset class="campo campo-grupo" data-requerido>
+              <legend>¿Has participado en competencias? <span class="obligatorio">*</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="ha_competido" value="true"> Sí</label>
+                <label><input type="radio" name="ha_competido" value="false"> No</label>
+              </div>
+            </fieldset>
+            <fieldset class="campo campo-grupo" data-requerido>
+              <legend>¿Has hecho rutas de montaña? <span class="obligatorio">*</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="rutas_montana" value="true"> Sí</label>
+                <label><input type="radio" name="rutas_montana" value="false"> No</label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <!-- ================= Paso 5. Bicicleta y equipo ================= -->
+        <section class="paso" data-paso="5" aria-labelledby="paso5-titulo">
+          <h2 id="paso5-titulo">Paso 5 de 6 · Tu bicicleta y equipo</h2>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-marca">Marca de la bicicleta <span class="obligatorio">*</span></label>
+              <input id="f-marca" name="bici_marca" type="text" required minlength="2" maxlength="40" placeholder="Ej.: GW, Specialized, Trek">
+            </div>
+            <div class="campo">
+              <label for="f-modelo">Modelo <span class="opcional">(opcional)</span></label>
+              <input id="f-modelo" name="bici_modelo" type="text" maxlength="60">
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-tipo">Tipo de bicicleta <span class="obligatorio">*</span></label>
+              <select id="f-tipo" name="bici_tipo" required>
+                <option value="">Elige una opción</option>
+                <option value="rigida">MTB rígida (hardtail)</option>
+                <option value="doble">MTB doble suspensión</option>
+                <option value="xc">XC</option>
+                <option value="trail">Trail</option>
+                <option value="enduro">Enduro</option>
+                <option value="downhill">Downhill</option>
+                <option value="electrica">Eléctrica (E-MTB)</option>
+                <option value="otra">Otra</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-rodada">Rodada <span class="obligatorio">*</span></label>
+              <select id="f-rodada" name="bici_rodada" required>
+                <option value="">Elige una opción</option>
+                <option value="26">26 pulgadas</option>
+                <option value="27.5">27.5 pulgadas</option>
+                <option value="29">29 pulgadas</option>
+                <option value="otra">Otra</option>
+              </select>
+            </div>
+          </div>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-frenos">Frenos <span class="obligatorio">*</span></label>
+              <select id="f-frenos" name="bici_frenos" required>
+                <option value="">Elige una opción</option>
+                <option value="disco_hidraulico">Disco hidráulico</option>
+                <option value="disco_mecanico">Disco mecánico</option>
+                <option value="v_brake">V-Brake</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-suspension">Suspensión <span class="obligatorio">*</span></label>
+              <select id="f-suspension" name="bici_suspension" required>
+                <option value="">Elige una opción</option>
+                <option value="rigida">Rígida</option>
+                <option value="delantera">Delantera</option>
+                <option value="doble">Doble suspensión</option>
+              </select>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="f-material">Material del marco <span class="opcional">(opcional)</span></label>
+            <select id="f-material" name="bici_material">
+              <option value="">Elige una opción</option>
+              <option value="aluminio">Aluminio</option>
+              <option value="carbono">Carbono</option>
+              <option value="acero">Acero</option>
+              <option value="otro">Otro</option>
+              <option value="no_se">No sé</option>
+            </select>
+          </div>
+
+          <h3 class="formulario__subtitulo">Tu equipo de seguridad</h3>
+          <div class="campo-doble">
+            <fieldset class="campo campo-grupo" data-requerido>
+              <legend>¿Tienes casco de ciclismo? <span class="obligatorio">*</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="tiene_casco" value="true"> Sí</label>
+                <label><input type="radio" name="tiene_casco" value="false"> No</label>
+              </div>
+            </fieldset>
+            <fieldset class="campo campo-grupo" data-requerido>
+              <legend>¿Tienes hidratación (caramañola o camel)? <span class="obligatorio">*</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="tiene_hidratacion" value="true"> Sí</label>
+                <label><input type="radio" name="tiene_hidratacion" value="false"> No</label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="campo-triple">
+            <fieldset class="campo campo-grupo">
+              <legend>¿Guantes? <span class="opcional">(opcional)</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="tiene_guantes" value="true"> Sí</label>
+                <label><input type="radio" name="tiene_guantes" value="false"> No</label>
+              </div>
+            </fieldset>
+            <fieldset class="campo campo-grupo">
+              <legend>¿Kit de herramientas? <span class="opcional">(opcional)</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="tiene_herramientas" value="true"> Sí</label>
+                <label><input type="radio" name="tiene_herramientas" value="false"> No</label>
+              </div>
+            </fieldset>
+            <fieldset class="campo campo-grupo">
+              <legend>¿Luces? <span class="opcional">(opcional)</span></legend>
+              <div class="opciones">
+                <label><input type="radio" name="tiene_luces" value="true"> Sí</label>
+                <label><input type="radio" name="tiene_luces" value="false"> No</label>
+              </div>
+            </fieldset>
+          </div>
+          <p class="formulario__nota">El casco es obligatorio para rodar con TYGUAS. Si aún no lo tienes, igual puedes inscribirte y los líderes te orientan.</p>
+        </section>
+
+        <!-- ================= Paso 6. Disponibilidad y autorizaciones ================= -->
+        <section class="paso" data-paso="6" aria-labelledby="paso6-titulo">
+          <h2 id="paso6-titulo">Paso 6 de 6 · Disponibilidad y autorizaciones</h2>
+          <fieldset class="campo campo-grupo" data-requerido>
+            <legend>Días en que puedes rodar (elige uno o varios) <span class="obligatorio">*</span></legend>
+            <div class="opciones opciones--fichas">
+              <label><input type="checkbox" name="dias" value="lunes"> Lunes</label>
+              <label><input type="checkbox" name="dias" value="martes"> Martes</label>
+              <label><input type="checkbox" name="dias" value="miercoles"> Miércoles</label>
+              <label><input type="checkbox" name="dias" value="jueves"> Jueves</label>
+              <label><input type="checkbox" name="dias" value="viernes"> Viernes</label>
+              <label><input type="checkbox" name="dias" value="sabado"> Sábado</label>
+              <label><input type="checkbox" name="dias" value="domingo"> Domingo</label>
+            </div>
+          </fieldset>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-horario">Horario que prefieres <span class="obligatorio">*</span></label>
+              <select id="f-horario" name="horario" required>
+                <option value="">Elige una opción</option>
+                <option value="madrugada">Madrugada</option>
+                <option value="manana">Mañana</option>
+                <option value="tarde">Tarde</option>
+                <option value="noche">Noche</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-distancia-preferida">Distancia que prefieres <span class="obligatorio">*</span></label>
+              <select id="f-distancia-preferida" name="distancia_preferida" required>
+                <option value="">Elige una opción</option>
+                <option value="menos_15">Menos de 15 km</option>
+                <option value="15_30">Entre 15 y 30 km</option>
+                <option value="30_50">Entre 30 y 50 km</option>
+                <option value="50_80">Entre 50 y 80 km</option>
+                <option value="mas_80">Más de 80 km</option>
+                <option value="depende">Depende de la ruta</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="campo campo-grupo" data-requerido>
+            <legend>¿Qué actividades te interesan? (elige una o varias) <span class="obligatorio">*</span></legend>
+            <div class="opciones opciones--fichas">
+              <label><input type="checkbox" name="actividades" value="recreativas"> Salidas recreativas</label>
+              <label><input type="checkbox" name="actividades" value="entrenamientos"> Entrenamientos</label>
+              <label><input type="checkbox" name="actividades" value="montana"> Rutas de montaña</label>
+              <label><input type="checkbox" name="actividades" value="competencias"> Competencias</label>
+              <label><input type="checkbox" name="actividades" value="eventos"> Eventos y encuentros</label>
+              <label><input type="checkbox" name="actividades" value="integracion"> Integración del grupo</label>
+            </div>
+          </fieldset>
+          <div class="campo-doble">
+            <div class="campo">
+              <label for="f-competir">¿Te gustaría competir? <span class="opcional">(opcional)</span></label>
+              <select id="f-competir" name="quiere_competir">
+                <option value="">Elige una opción</option>
+                <option value="si">Sí</option>
+                <option value="no">No</option>
+                <option value="tal_vez">Tal vez</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-conocio">¿Cómo conociste el grupo? <span class="opcional">(opcional)</span></label>
+              <select id="f-conocio" name="como_conocio">
+                <option value="">Elige una opción</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="facebook">Facebook</option>
+                <option value="instagram">Instagram</option>
+                <option value="amigo">Por un amigo o familiar</option>
+                <option value="en_ruta">Nos vi en una ruta</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 class="formulario__subtitulo">Autorizaciones</h3>
+          <div class="campo campo--casilla">
+            <input id="f-acepta-datos" name="acepta_datos" type="checkbox" required>
+            <label for="f-acepta-datos"><span class="obligatorio">*</span> Autorizo el tratamiento de mis datos personales, incluidos los de salud y los de mi contacto de emergencia, conforme a la Ley 1581 de 2012 y a la <a href="/privacidad" target="_blank">política de tratamiento de datos</a> de TYGUAS del Páramo Colombia.</label>
+          </div>
+          <div class="campo campo--casilla">
+            <input id="f-acepta-normas" name="acepta_normas" type="checkbox" required>
+            <label for="f-acepta-normas"><span class="obligatorio">*</span> Conozco y acepto las normas de convivencia, respeto y <a href="/#seguridad" target="_blank">seguridad en ruta</a> del grupo.</label>
+          </div>
+          <div class="campo campo--casilla">
+            <input id="f-acepta-riesgos" name="acepta_riesgos" type="checkbox" required>
+            <label for="f-acepta-riesgos"><span class="obligatorio">*</span> Sé que el ciclismo de montaña implica riesgos propios del terreno, el clima y cada recorrido. Me comprometo a seguir las indicaciones de seguridad y a usar mis elementos de protección.</label>
+          </div>
+          <div class="campo campo--casilla">
+            <input id="f-acepta-fotos" name="acepta_fotos" type="checkbox">
+            <label for="f-acepta-fotos"><span class="opcional">(Opcional)</span> Autorizo el uso de fotos y videos en los que aparezca durante las actividades del grupo, para el sitio web y las redes de TYGUAS. Puedo pedir que me retiren cuando quiera.</label>
+          </div>
+          <div class="campo campo--casilla">
+            <input id="f-confirma" name="confirma_informacion" type="checkbox" required>
+            <label for="f-confirma"><span class="obligatorio">*</span> Confirmo que la información que di es correcta.</label>
+          </div>
+          <!-- Solo para menores de edad -->
+          <div class="campo campo--casilla" id="f-acudiente-autoriza-caja" hidden>
+            <input id="f-acudiente-autoriza" name="acudiente_autoriza" type="checkbox">
+            <label for="f-acudiente-autoriza"><span class="obligatorio">*</span> Como padre, madre o acudiente, autorizo la participación del menor en las actividades de TYGUAS y el tratamiento de sus datos personales. La autorización de fotos del menor es la casilla opcional de arriba.</label>
+          </div>
+        </section>
+
+        <!-- Campo trampa contra robots: las personas no lo ven -->
+        <div class="trampa" aria-hidden="true">
+          <label for="f-sitio-web">No llenes este campo</label>
+          <input id="f-sitio-web" name="sitio_web" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <p class="formulario__mensaje" id="f-mensaje" role="alert" hidden></p>
+
+        <div class="formulario__acciones">
+          <button class="boton boton--borde-oscuro" type="button" id="f-anterior">Anterior</button>
+          <button class="boton boton--dorado" type="button" id="f-siguiente">Siguiente</button>
+          <button class="boton boton--dorado" type="submit" id="f-enviar">Enviar inscripción</button>
+        </div>
+        <div class="formulario__secundarias">
+          <button class="enlace-boton" type="button" id="f-limpiar">Limpiar formulario</button>
+          <a href="/">Volver al inicio</a>
+        </div>
+      </form>
+
+      <div class="inscripcion inscripcion__listo" id="inscripcion-listo" hidden tabindex="-1">
+        <p class="antetitulo">¡Inscripción recibida!</p>
+        <h2>Gracias por querer formar parte de la familia TYGUAS</h2>
+        <p id="listo-codigo"></p>
+        <p id="listo-texto">Ya guardamos tus datos. Entra al grupo de WhatsApp para enterarte de la próxima salida.</p>
+        <a class="boton boton--dorado boton--grande" id="boton-grupo" href="/" rel="noopener" target="_blank" hidden>Unirme al grupo</a>
+        <p><a href="/">Volver al sitio</a></p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <p class="pie__final">© 2026 TYGUAS del Páramo Colombia · <a href="/privacidad">Política de tratamiento de datos</a></p>
+  </footer>
+</body>
+</html>

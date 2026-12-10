@@ -74,6 +74,17 @@ exception when insufficient_privilege or check_violation or not_null_violation t
   insert into r (prueba, resultado, detalle) values (prueba, 'OK', 'bloqueado: ' || sqlerrm);
 end $$;
 
+-- Una orden que la base DEBE rechazar por sus reglas (por ejemplo, las validaciones de la
+-- función inscribirse): OK si da cualquier error, FALLA si se acepta.
+create function pg_temp.debe_fallar(prueba text, orden text) returns void
+language plpgsql as $$
+begin
+  execute orden;
+  insert into r (prueba, resultado, detalle) values (prueba, 'FALLA', 'se aceptó');
+exception when others then
+  insert into r (prueba, resultado, detalle) values (prueba, 'OK', 'rechazado: ' || sqlerrm);
+end $$;
+
 -- El rol actual SÍ debe poder hacer algo (un formulario público, una acción del panel).
 create function pg_temp.con_permiso(prueba text, orden text) returns void
 language plpgsql as $$
@@ -164,6 +175,114 @@ where schemaname = 'public' and 'anon' = any (roles)
 -- insert into r (prueba, resultado, detalle)
 -- select 'El cliente A ve su solicitud', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
 -- from public.solicitudes where mensaje = 'PRUEBA-A';
+
+-- ===================================================== Inscripciones («Únete al grupo»)
+-- c0a1 hace de líder; c0b2 es una persona con sesión que NO es líder.
+select pg_temp.salir();
+insert into public.lideres (usuario_id, nombre)
+  values ('00000000-0000-0000-0000-00000000c0a1', 'PRUEBA Líder');
+insert into public.ajustes_privados (clave, valor) values ('PRUEBA-CLAVE', 'PRUEBA-SECRETO');
+
+-- Arma la llamada al formulario tal como la haría el navegador: un formulario completo y
+-- válido (datos inventados) al que cada prueba le cambia lo que necesita.
+create function pg_temp.inscribir(cambios jsonb) returns text language sql as $$
+  select format('select public.inscribirse(datos => %L::jsonb)', jsonb_build_object(
+    'nombres', 'PRUEBA', 'apellidos', 'ADULTO', 'fecha_nacimiento', '1990-05-10', 'genero', '',
+    'ciudad', 'Bogotá', 'barrio', 'Usme', 'celular', '3009999991', 'correo', 'adulto@prueba.co',
+    'instagram', '', 'contacto_preferido', 'whatsapp',
+    'emergencia_nombre', 'PRUEBA Contacto', 'emergencia_parentesco', 'Hermana',
+    'emergencia_celular', '3009999990', 'emergencia_alterno', '', 'tipo_sangre', 'O+', 'eps', 'PRUEBA EPS',
+    'salud_consideracion', 'no', 'salud_detalle', '',
+    'practica_actualmente', true, 'tiempo_practica', '1a_3a', 'nivel', 'intermedio',
+    'frecuencia', '2_semana', 'distancia_habitual', '30_50', 'terrenos', jsonb_build_array('montana', 'trochas'),
+    'ha_competido', false, 'rutas_montana', true,
+    'bici_marca', 'PRUEBA', 'bici_modelo', '', 'bici_tipo', 'rigida', 'bici_rodada', '29',
+    'bici_material', 'aluminio', 'bici_frenos', 'disco_hidraulico', 'bici_suspension', 'delantera',
+    'tiene_casco', true, 'tiene_hidratacion', true, 'tiene_guantes', true, 'tiene_herramientas', '',
+    'tiene_luces', false, 'dias', jsonb_build_array('sabado', 'domingo'), 'horario', 'madrugada',
+    'distancia_preferida', '30_50', 'actividades', jsonb_build_array('montana', 'integracion'),
+    'quiere_competir', 'tal_vez', 'como_conocio', 'facebook',
+    'acepta_datos', true, 'acepta_normas', true, 'acepta_riesgos', true,
+    'confirma_informacion', true, 'acepta_fotos', false
+  ) || cambios);
+$$;
+
+select pg_temp.visitante();
+select pg_temp.con_permiso('El visitante SÍ puede inscribirse con el formulario',
+  pg_temp.inscribir('{}'));
+select pg_temp.con_permiso('Un menor SÍ se inscribe con los datos y la autorización del acudiente',
+  pg_temp.inscribir(jsonb_build_object('apellidos', 'MENOR', 'celular', '3009999992', 'correo', 'menor@prueba.co',
+    'fecha_nacimiento', (current_date - interval '15 years')::date,
+    'acudiente_nombre', 'PRUEBA Acudiente', 'acudiente_relacion', 'Mamá',
+    'acudiente_celular', '3009999993', 'acudiente_correo', 'acudiente@prueba.co', 'acudiente_autoriza', true)));
+select pg_temp.debe_fallar('NO se inscribe sin la autorización de datos (Ley 1581)',
+  pg_temp.inscribir('{"apellidos": "SIN-DATOS", "celular": "3009999994", "correo": "a1@prueba.co", "acepta_datos": false}'));
+select pg_temp.debe_fallar('NO se inscribe sin aceptar el reconocimiento de riesgos',
+  pg_temp.inscribir('{"apellidos": "SIN-RIESGOS", "celular": "3009999994", "correo": "a2@prueba.co", "acepta_riesgos": false}'));
+select pg_temp.debe_fallar('Un menor NO se inscribe sin los datos del acudiente',
+  pg_temp.inscribir(jsonb_build_object('apellidos', 'MENOR-SOLO', 'celular', '3009999995', 'correo', 'a3@prueba.co',
+    'fecha_nacimiento', (current_date - interval '15 years')::date)));
+select pg_temp.debe_fallar('Un menor NO se inscribe si el acudiente no autoriza',
+  pg_temp.inscribir(jsonb_build_object('apellidos', 'MENOR-SIN-PERMISO', 'celular', '3009999995', 'correo', 'a4@prueba.co',
+    'fecha_nacimiento', (current_date - interval '15 years')::date,
+    'acudiente_nombre', 'PRUEBA Acudiente', 'acudiente_relacion', 'Papá',
+    'acudiente_celular', '3009999993', 'acudiente_correo', 'acudiente@prueba.co', 'acudiente_autoriza', false)));
+select pg_temp.debe_fallar('El mismo celular NO se inscribe dos veces',
+  pg_temp.inscribir('{"apellidos": "REPETIDO-CEL", "correo": "otro@prueba.co"}'));
+select pg_temp.debe_fallar('El mismo correo NO se inscribe dos veces',
+  pg_temp.inscribir('{"apellidos": "REPETIDO-CORREO", "celular": "3009999996"}'));
+select pg_temp.debe_fallar('NO acepta un celular inválido',
+  pg_temp.inscribir('{"apellidos": "CELULAR", "celular": "12345", "correo": "a5@prueba.co"}'));
+select pg_temp.debe_fallar('NO acepta una opción que no existe',
+  pg_temp.inscribir('{"apellidos": "OPCION", "celular": "3009999997", "correo": "a6@prueba.co", "nivel": "experto"}'));
+select pg_temp.sin_lectura('El visitante NO lee las inscripciones (datos médicos)',
+  'select count(*) from public.inscripciones where nombres = ''PRUEBA''');
+select pg_temp.sin_escritura('El visitante NO escribe directo en inscripciones',
+  'insert into public.inscripciones (nombres) values (''PRUEBA-DIRECTO'')');
+select pg_temp.sin_escritura('El visitante NO borra inscripciones',
+  'delete from public.inscripciones where nombres = ''PRUEBA''');
+select pg_temp.sin_lectura('El visitante NO lee los ajustes privados (enlace del grupo)',
+  'select count(*) from public.ajustes_privados where clave = ''PRUEBA-CLAVE''');
+select pg_temp.sin_lectura('El visitante NO ve la lista de líderes',
+  'select count(*) from public.lideres where nombre = ''PRUEBA Líder''');
+select pg_temp.sin_escritura('El visitante NO se agrega como líder',
+  'insert into public.lideres (usuario_id, nombre) values (''00000000-0000-0000-0000-00000000c0b2'', ''Intruso'')');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Solo se guardaron las 2 inscripciones válidas, en estado «pendiente»',
+  case when count(*) = 2 and bool_and(estado = 'pendiente' and autorizaciones_en is not null) then 'OK' else 'FALLA' end,
+  count(*) || ' guardadas'
+from public.inscripciones where nombres = 'PRUEBA';
+insert into r (prueba, resultado, detalle)
+select 'Los datos del acudiente solo se guardan para el menor',
+  case when count(*) filter (where apellidos = 'MENOR' and acudiente_autoriza) = 1
+        and count(*) filter (where apellidos = 'ADULTO' and acudiente_nombre is null) = 1 then 'OK' else 'FALLA' end, ''
+from public.inscripciones where nombres = 'PRUEBA';
+
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');      -- con sesión, NO líder
+select pg_temp.sin_lectura('Una persona con sesión que no es líder NO lee inscripciones',
+  'select count(*) from public.inscripciones where nombres = ''PRUEBA''');
+select pg_temp.sin_lectura('Una persona con sesión NO lee los ajustes privados',
+  'select count(*) from public.ajustes_privados where clave = ''PRUEBA-CLAVE''');
+select pg_temp.sin_escritura('Una persona con sesión NO se vuelve líder',
+  'insert into public.lideres (usuario_id, nombre) values (''00000000-0000-0000-0000-00000000c0b2'', ''Intruso'')');
+select pg_temp.sin_escritura('Una persona con sesión NO cambia los roles de los líderes',
+  'update public.lideres set rol = ''administrador''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- líder
+insert into r (prueba, resultado, detalle)
+select 'El líder SÍ lee las inscripciones', case when count(*) = 2 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.inscripciones where nombres = 'PRUEBA';
+select pg_temp.sin_escritura('El líder NO cambia inscripciones (solo lectura)',
+  'update public.inscripciones set estado = ''aprobado'' where nombres = ''PRUEBA''');
+select pg_temp.sin_escritura('El líder NO borra inscripciones (solo lectura)',
+  'delete from public.inscripciones where nombres = ''PRUEBA''');
+select pg_temp.sin_lectura('El líder NO lee los ajustes privados desde la API',
+  'select count(*) from public.ajustes_privados where clave = ''PRUEBA-CLAVE''');
+select pg_temp.sin_escritura('El líder NO se cambia el rol a sí mismo',
+  'update public.lideres set rol = ''administrador'' where usuario_id = ''00000000-0000-0000-0000-00000000c0a1''');
 
 -- ===================================================== Resultado
 select pg_temp.salir();

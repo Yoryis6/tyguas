@@ -14,8 +14,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=7">
-  <script src="/public/js/inicio.js?v=7" defer></script>
+  <link rel="stylesheet" href="/public/css/estilos.css?v=8">
+  <script src="/public/js/inicio.js?v=8" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -263,12 +263,30 @@
         <div>
           <p class="antetitulo">Únete al grupo</p>
           <h2 class="titulo-grande" id="unete-titulo">Tu próxima montaña te espera</h2>
-          <p>Escríbele a uno de nuestros líderes y te contamos cómo empezar. Muy pronto podrás inscribirte aquí mismo con tus datos y tu contacto de emergencia, que solo verán los líderes; al enviar tu inscripción se habilitará el botón para entrar al grupo de WhatsApp.</p>
+          <p>Llena tu inscripción: se abre en otra pestaña para que la completes con calma. Al enviarla se habilita el botón para entrar al grupo de WhatsApp, donde avisamos las salidas.</p>
+          <p class="unete__privado">Tus datos de salud y de tu contacto de emergencia solo los ven los líderes, para cuidarte en la ruta. Nunca se publican.</p>
+          <p class="unete__dudas">¿Tienes dudas antes de inscribirte? Escríbele a uno de los líderes:</p>
+          <div class="unete__acciones">
+            <a class="boton boton--borde-claro" href="https://wa.me/573057058843?text=Hola%20Pablo%2C%20quiero%20unirme%20a%20TYGUAS%20del%20P%C3%A1ramo%20Colombia" rel="noopener" target="_blank">Escribir a Pablo Meriño</a>
+            <a class="boton boton--borde-claro" href="https://wa.me/573003388863?text=Hola%20Leonel%2C%20quiero%20unirme%20a%20TYGUAS%20del%20P%C3%A1ramo%20Colombia" rel="noopener" target="_blank">Escribir a Leonel Leal</a>
+          </div>
         </div>
-        <div class="unete__acciones">
-          <a class="boton boton--dorado boton--grande" href="https://wa.me/573057058843?text=Hola%20Pablo%2C%20quiero%20unirme%20a%20TYGUAS%20del%20P%C3%A1ramo%20Colombia" rel="noopener" target="_blank">Escribir a Pablo Meriño</a>
-          <a class="boton boton--dorado boton--grande" href="https://wa.me/573003388863?text=Hola%20Leonel%2C%20quiero%20unirme%20a%20TYGUAS%20del%20P%C3%A1ramo%20Colombia" rel="noopener" target="_blank">Escribir a Leonel Leal</a>
-          <a class="boton boton--borde-claro" href="https://www.facebook.com/profile.php?id=61580684468055" rel="noopener" target="_blank">Síguenos en Facebook</a>
+
+        <!-- La inscripción completa está en su propia página (inscripcion.html) y se abre en
+             otra pestaña, para llenarla con calma por pasos. -->
+        <div class="inscripcion inscripcion--resumen">
+          <p class="antetitulo">Inscripción en 6 pasos</p>
+          <h3>Cuéntanos de ti y de tu bici</h3>
+          <ol class="pasos-lista">
+            <li>Tus datos</li>
+            <li>Contacto</li>
+            <li>Emergencia y salud</li>
+            <li>Experiencia en MTB</li>
+            <li>Tu bicicleta y equipo</li>
+            <li>Disponibilidad y autorizaciones</li>
+          </ol>
+          <p class="formulario__nota">Toma unos 5 minutos. Al terminar se habilita el botón para entrar al grupo de WhatsApp.</p>
+          <a class="boton boton--dorado boton--grande formulario__enviar" href="/inscripcion" target="_blank" rel="noopener">Llenar mi inscripción</a>
         </div>
       </div>
     </section>
@@ -305,7 +323,7 @@
         <p>¿Tienes un taller, tienda o marca y quieres apoyar a TYGUAS? Escríbenos y te contamos cómo ser aliado.</p>
       </div>
     </div>
-    <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · Sitio desarrollado por Infinity Systems</p>
+    <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · <a href="/privacidad">Política de tratamiento de datos</a> · Sitio desarrollado por Infinity Systems</p>
   </footer>
 
   <a class="subir" href="#inicio" id="subir" aria-label="Volver arriba"></a>
