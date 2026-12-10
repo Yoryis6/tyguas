@@ -65,13 +65,18 @@ La dirección de regreso que piden las dos es:
    *Client Secret* → **Save**.
 
 **Microsoft**
-1. https://entra.microsoft.com → **Registros de aplicaciones → Nuevo registro** → nombre «TYGUAS»,
-   tipo *Cuentas en cualquier directorio organizativo y cuentas personales de Microsoft*, URI de
-   redirección *Web* = la dirección de regreso → **Registrar**.
-2. **Certificados y secretos → Nuevo secreto de cliente** → copia el *Valor* (solo se ve una vez).
-3. Supabase → **Authentication → Sign In / Providers → Azure**: activa, pega el *Id. de aplicación
-   (cliente)* y el secreto, y en *Azure Tenant URL* escribe `https://login.microsoftonline.com/common`
-   → **Save**.
+1. https://portal.azure.com → revisa arriba a la derecha que estés en **tu** directorio
+   («Directorio predeterminado»), no en el de una empresa o universidad donde seas invitado
+   (engranaje → *Directorios + suscripciones* para cambiar). No hace falta suscripción ni tarjeta.
+2. **Registros de aplicaciones → Nuevo registro** → nombre «TYGUAS del Páramo», tipo *Cuentas en
+   cualquier directorio organizativo y cuentas personales de Microsoft*, URI de redirección *Web* =
+   la dirección de regreso → **Registrar**.
+3. **Certificados y secretos → Nuevo secreto de cliente** (24 meses) → copia el *Valor*, no el
+   *Id. de secreto* (el valor solo se ve una vez). **Vence en 24 meses: anotar la fecha y renovarlo.**
+4. **Configuración de token → Agregar notificación opcional → Id.** → `email` y `xms_edov`.
+5. Supabase → **Authentication → Sign In / Providers → Azure**: activa, pega el *Id. de aplicación
+   (cliente)* (de *Información general*; si Microsoft dice «the client does not exist», ahí quedó otro
+   número) y el *Valor* del secreto; *Azure Tenant URL* vacío → **Save**.
 
 ## Cuentas del panel de líderes (`/panel`)
 Roles, de mayor a menor: **root** (cuenta de pruebas del dueño del sitio), **principal** (fundador;
