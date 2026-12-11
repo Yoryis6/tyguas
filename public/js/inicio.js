@@ -371,15 +371,8 @@
       video.loop = true;
       video.playsInline = true;
       video.preload = "metadata";
-      // Con data-medio-controles (video del jersey) el video se ve con sus botones para
-      // pausar o activar el sonido; los de fondo (portada) son decoración y van sin botones.
-      var conControles = el.hasAttribute("data-medio-controles");
-      if (conControles) {
-        video.controls = true;
-        video.setAttribute("aria-label", alt || "Video del jersey oficial de TYGUAS");
-      } else {
-        video.setAttribute("aria-hidden", "true");
-      }
+      // Sin botones: los videos se repiten sin fin y sin sonido (portada y jersey)
+      video.setAttribute("aria-hidden", "true");
       video.src = url;
       // Con «reducir movimiento» el video no arranca solo (queda la foto de fondo, si hay)
       if (!reducirMovimiento) {
@@ -387,8 +380,8 @@
         video.addEventListener("canplay", function () { video.play().catch(function () {}); }, { once: true });
       }
       el.appendChild(video);
-      // De fondo no se muestra el video quieto encima de la foto; con botones sí (se le da play)
-      if (reducirMovimiento && !conControles) return;
+      if (reducirMovimiento) return; // no se muestra el video quieto encima de la foto
+      if (el.hasAttribute("data-medio-ampliar")) ponerBotonesAmpliar(el);
     } else {
       var img = document.createElement("img");
       img.src = url;
@@ -398,6 +391,54 @@
       el.appendChild(img);
     }
     el.hidden = false;
+  }
+
+  // Video del jersey: sin controles del navegador (no se pausa ni se le pone sonido); solo un
+  // botón para verlo en pantalla completa y otro para salir. Si el navegador no deja poner un
+  // bloque en pantalla completa (iPhone), se agranda sobre la página con la clase es-ampliado.
+  function ponerBotonesAmpliar(el) {
+    function boton(clase, texto, etiqueta) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "video-ampliar " + clase;
+      b.textContent = texto;
+      b.setAttribute("aria-label", etiqueta);
+      return b;
+    }
+    var abrir = boton("video-ampliar--abrir", "⛶", "Ver el video del jersey en pantalla completa");
+    var cerrar = boton("video-ampliar--cerrar", "✕", "Salir de la pantalla completa");
+    function enPantallaCompleta() {
+      return document.fullscreenElement === el || document.webkitFullscreenElement === el;
+    }
+    abrir.addEventListener("click", function () {
+      var pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+      function agrandar() { if (!enPantallaCompleta()) el.classList.add("es-ampliado"); }
+      if (pedir) {
+        try {
+          var promesa = pedir.call(el);
+          if (promesa && promesa.catch) promesa.catch(agrandar);
+        } catch (e) { agrandar(); }
+        // Algunos navegadores (o páginas dentro de otras) no avisan cuando lo niegan
+        setTimeout(agrandar, 400);
+      } else {
+        agrandar();
+      }
+      cerrar.focus();
+    });
+    function salir() {
+      if (enPantallaCompleta()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      }
+      el.classList.remove("es-ampliado");
+      abrir.focus();
+    }
+    cerrar.addEventListener("click", salir);
+    // Escape también cierra el modo agrandado (la pantalla completa real ya sale con Escape)
+    document.addEventListener("keydown", function (evento) {
+      if (evento.key === "Escape" && el.classList.contains("es-ampliado")) salir();
+    });
+    el.appendChild(abrir);
+    el.appendChild(cerrar);
   }
 
   if (document.querySelector("[data-medio]")) {

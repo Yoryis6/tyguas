@@ -291,6 +291,27 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .jersey__rejilla:has(.jersey__video:not([hidden])) .jersey__video { order: 3; }
 /* El video vertical de celular se ve completo, con esquinas como las fotos */
 .jersey__video video { display: block; width: 100%; max-height: 80vh; object-fit: contain; background: var(--negro); border-radius: 4px; }
+/* Botones del video del jersey (pedido del usuario: solo pantalla completa y salir).
+   El de abrir va en la esquina; el de salir solo aparece en pantalla completa o agrandado. */
+.jersey__video { position: relative; }
+.video-ampliar {
+  position: absolute; top: 0.6rem; right: 0.6rem; z-index: 2; width: 44px; height: 44px;
+  display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 0.6); border-radius: 4px;
+  background: rgb(17 17 16 / 0.65); color: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer;
+}
+.video-ampliar:hover, .video-ampliar:focus-visible { background: var(--dorado); color: var(--negro); border-color: var(--dorado); }
+.video-ampliar--cerrar { display: none; }
+/* En pantalla completa (o agrandado en iPhone) el video llena la pantalla y se cambia de botón */
+/* display block: así el video mide el 100 % del alto de la pantalla y se ve completo (contain) */
+.jersey__video:fullscreen, .jersey__video.es-ampliado { display: block; background: #000; }
+.jersey__video:-webkit-full-screen { display: block; background: #000; }
+.jersey__video.es-ampliado { position: fixed; inset: 0; z-index: 1000; max-width: none; margin: 0; }
+.jersey__video:fullscreen video, .jersey__video.es-ampliado video { width: 100%; height: 100%; max-height: none; object-fit: contain; border-radius: 0; }
+.jersey__video:-webkit-full-screen video { width: 100%; height: 100%; max-height: none; border-radius: 0; }
+.jersey__video:fullscreen .video-ampliar--abrir, .jersey__video.es-ampliado .video-ampliar--abrir { display: none; }
+.jersey__video:-webkit-full-screen .video-ampliar--abrir { display: none; }
+.jersey__video:fullscreen .video-ampliar--cerrar, .jersey__video.es-ampliado .video-ampliar--cerrar { display: grid; top: 1rem; right: 1rem; }
+.jersey__video:-webkit-full-screen .video-ampliar--cerrar { display: grid; top: 1rem; right: 1rem; }
 
 /* Punto «+» con anillo que late, como los puntos de la plantilla */
 .punto {
