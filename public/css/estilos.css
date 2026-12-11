@@ -776,6 +776,11 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .pie a { text-decoration: none; }
 .pie a:hover { color: var(--dorado); }
 .pie__final { text-align: center; margin: 3.5rem 0 0; padding-top: 1.5rem; border-top: 1px solid #222; font-size: 0.85rem; }
+/* Páginas internas (inscripción, privacidad, panel): el pie lleva solo la línea de derechos y queda
+   pegado al fondo de la pantalla aunque la página sea corta (pedido del usuario: el mismo pie de página en todos los apartados) */
+body:has(> .pie--solo-final) { display: flex; flex-direction: column; min-height: 100svh; }
+.pie--solo-final { margin-top: auto; padding: 1.3rem 1rem; }
+.pie--solo-final .pie__final { margin: 0; padding: 0; border: 0; }
 
 /* ---------- Franja de aliados y patrocinadores (encima de los derechos reservados) ---------- */
 /* Separación con las columnas del pie; los derechos reservados quedan justo debajo */
@@ -952,7 +957,12 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
   /* Pie (Contacto): también ocupa una pantalla con su contenido centrado; antes, al tocar
      «Contacto» en el menú, la página no podía bajar más y quedaba con un pedazo de la sección
      anterior arriba (pedido del usuario, 2026-12-10) */
-  [data-secciones-completas] + .pie { min-height: calc(100svh - var(--alto-cabecera)); display: flex; flex-direction: column; justify-content: center; }
+  [data-secciones-completas] + .pie { min-height: calc(100svh - var(--alto-cabecera)); display: flex; flex-direction: column; justify-content: center; padding-bottom: 1.2rem; }
+  /* Las columnas quedan centradas en el espacio libre y la franja de aliados baja junto a los derechos,
+     que quedan al fondo de la pantalla como pie de página (pedido del usuario: «que el banner esté un poco más abajo») */
+  [data-secciones-completas] + .pie .pie__rejilla { margin-block: auto; }
+  [data-secciones-completas] + .pie .aliados-franja { margin-top: 1.5rem; }
+  [data-secciones-completas] + .pie .pie__final { margin-top: 0.6rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
