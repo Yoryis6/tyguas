@@ -209,12 +209,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .portada__capa { position: absolute; inset: 0; }
 .portada__capa img,
 .portada__capa video { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }
-.portada__medio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(17 17 16 / 0.35) 0%, rgb(17 17 16 / 0.15) 45%, var(--negro) 100%); }
+.portada__medio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(17 17 16 / 0.25) 0%, rgb(17 17 16 / 0.1) 45%, rgb(17 17 16 / 0.85) 100%); }
 .portada__capa[hidden] { display: none; }
 /* Pedido del usuario (2026-12-11): la foto de la portada se ve difuminada; se agranda un poco
    y se recorta para que el difuminado no deje borde claro (el video no se difumina) */
 .portada__medio { overflow: hidden; }
 .portada__capa img { filter: blur(2px); transform: scale(1.03); }
+/* Pedido del usuario: la foto de la portada más clara (antes al 45 %); para que el texto blanco se
+   siga leyendo, una sombra suave detrás del nombre, el lema y el contador */
+.portada__capa[data-medio="portada_foto"] img { opacity: 0.8; }
+.portada__medio:has([data-medio="portada_foto"]:not([hidden])) ~ .portada__contenido { text-shadow: 0 2px 14px rgb(0 0 0 / 0.75); }
 /* Pedido del usuario: la foto de la portada queda FIJA al bajar, como la del jersey; el recorte
    (clip-path) la limita a la portada para que no se vea detrás de las demás secciones */
 .portada__medio { clip-path: inset(0); }
