@@ -439,8 +439,8 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .agenda__lista > .salida { cursor: zoom-in; }
 .agenda__lista > .salida:focus-visible { outline: 3px solid var(--dorado); outline-offset: 3px; }
 /* Tarjeta en primer plano (pedido del usuario): ventana centrada sobre un fondo oscuro, con la
-   misma tarjeta más grande y completa, sin barra de desplazamiento (pedido del usuario): si la
-   pantalla es baja, la foto se encoge lo necesario para que todo quepa */
+   misma tarjeta más grande; desde el 2026-12-11 tiene tamaño fijo y la descripción larga se lee
+   con su barra lateral (reglas «Tamaño fijo de las tarjetas», más abajo) */
 .agenda__primer-plano { width: min(92vw, 460px); max-height: 94vh; padding: 0; border: 0; background: transparent; overflow: visible; }
 .agenda__primer-plano[open] { animation: primer-plano 0.3s ease; }
 .agenda__primer-plano::backdrop { background: rgba(17, 17, 16, 0.78); }
@@ -453,6 +453,21 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 #agenda-primer-plano-tarjeta h3 { font-size: 1.4rem; }
 #agenda-primer-plano-tarjeta li,
 #agenda-primer-plano-tarjeta .salida__fecha { font-size: 0.95rem; }
+/* Tamaño fijo de las tarjetas (pedido del usuario, 2026-12-11): en el carrusel el título va en
+   máximo 2 líneas y la descripción en 3, así una salida con mucho texto no agranda a todas */
+.agenda__lista .salida h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.agenda__lista .salida__descripcion { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+/* Al abrirla, la tarjeta tiene siempre el mismo tamaño y la descripción se lee completa con su
+   propia barra lateral de desplazamiento (antes la tarjeta crecía con el texto) */
+#agenda-primer-plano-tarjeta { height: min(94vh, 760px); }
+#agenda-primer-plano-tarjeta .salida__flyer { flex: 0 0 32%; min-height: 0; }
+#agenda-primer-plano-tarjeta .salida__cuerpo { flex: 1 1 auto; min-height: 0; }
+#agenda-primer-plano-tarjeta .salida ul { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#agenda-primer-plano-tarjeta .salida li { flex: none; }
+#agenda-primer-plano-tarjeta .salida li.salida__descripcion { flex: 1 1 auto; min-height: 3.5em; overflow-y: auto; padding-right: 0.5rem; scrollbar-width: thin; scrollbar-color: var(--dorado) rgba(255, 255, 255, 0.12); }
+#agenda-primer-plano-tarjeta .salida__descripcion::-webkit-scrollbar { width: 6px; }
+#agenda-primer-plano-tarjeta .salida__descripcion::-webkit-scrollbar-thumb { background: var(--dorado); border-radius: 3px; }
+#agenda-primer-plano-tarjeta .salida__descripcion::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.12); }
 /* Botón para cerrar: redondo, arriba a la derecha, por encima de la foto */
 .agenda__cerrar { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(17, 17, 16, 0.85); color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; }
 .agenda__cerrar:hover,
