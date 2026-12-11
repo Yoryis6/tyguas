@@ -678,11 +678,6 @@
     document.querySelectorAll("[data-texto-bloque]").forEach(function (el) {
       if (publicados[el.getAttribute("data-texto-bloque")]) el.hidden = false;
     });
-    // Notas «en revisión»: se quitan cuando ya está publicado todo lo que anuncian
-    document.querySelectorAll("[data-nota-borrador]").forEach(function (el) {
-      var claves = el.getAttribute("data-nota-borrador").split(/\s+/);
-      if (claves.every(function (c) { return publicados[c]; })) el.hidden = true;
-    });
   }
 
   if (document.querySelector("[data-texto]")) {

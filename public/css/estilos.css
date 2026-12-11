@@ -113,13 +113,6 @@ p { margin: 0 0 1em; }
 
 .encabezado-seccion { text-align: center; max-width: 720px; margin: 0 auto 3rem; }
 
-/* Aviso de textos que aún no aprueban los líderes (regla 9 de CLAUDE.md) */
-.nota-borrador {
-  display: inline-block; font-size: 0.8rem; padding: 0.3rem 0.7rem;
-  border: 1px dashed currentColor; opacity: 0.75;
-}
-p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto 0; }
-
 /* ---------- Botones rectangulares con borde fino (estilo de la plantilla) ---------- */
 .boton {
   display: inline-block; padding: 0.95rem 1.8rem; border: 1px solid transparent;
@@ -380,8 +373,7 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .nosotros__valores { list-style: none; padding: 0; margin: 0; }
 .nosotros__valores li { padding: 0.35rem 0 0.35rem 0.9rem; border-left: 3px solid var(--dorado); margin-bottom: 0.4rem; }
 /* Un bloque sin texto publicado no debe verse aunque otra regla le dé display */
-[data-texto-bloque][hidden],
-[data-nota-borrador][hidden] { display: none !important; }
+[data-texto-bloque][hidden] { display: none !important; }
 
 /* ---------- 6. Cifras en caja blanca sobre fondo ---------- */
 .cifras {
