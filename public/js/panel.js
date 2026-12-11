@@ -761,26 +761,56 @@
     $("s-titulo").placeholder = informativo ? "Ej.: Día Internacional de las Montañas" : "Ej.: Rodada al páramo de Sumapaz";
     $("s-encuentro").placeholder = informativo ? "Ej.: Parque principal de Usme" : "Ej.: Portal Usme, frente a la estación";
     $("s-descripcion").placeholder = informativo ? "De qué se trata el evento…" : "Qué llevar, ritmo, regreso aproximado…";
-    $("s-fecha-rotulo").textContent = informativo ? "Fecha" : "Fecha y hora de salida (hora de Colombia)";
-    // Campo de fecha: solo el día para el informativo; día y hora para la rodada (se conserva el día)
-    var campo = $("s-fecha");
-    var tipoCampo = informativo ? "date" : "datetime-local";
-    if (campo.type !== tipoCampo) {
-      var dia = campo.value ? campo.value.slice(0, 10) : "";
-      var minimo = campo.min ? campo.min.slice(0, 10) : "";
-      campo.type = tipoCampo;
-      campo.min = minimo ? (informativo ? minimo : minimo + "T00:00") : "";
-      campo.value = dia && informativo ? dia : "";
-      if (dia && !informativo) campo.value = ""; // la rodada necesita la hora: se elige de nuevo
-    }
+    $("s-fecha-rotulo").textContent = informativo ? "Fecha" : "Fecha de salida";
     $("s-tipo-nota").textContent = informativo
       ? "Solo informa: la tarjeta no muestra nivel, distancia, líder ni el equipo obligatorio."
       : "La tarjeta muestra el nivel, la distancia, el líder y el equipo obligatorio.";
   }
+  // ---------- Reloj de la hora de la rodada: flechas, rueda del mouse o teclado ----------
+  function dosCifras(n) { return (n < 10 ? "0" : "") + n; }
+  function leerReloj(id) {
+    var campo = $(id), max = Number(campo.max), n = parseInt(campo.value, 10);
+    return isNaN(n) ? 0 : Math.min(Math.max(n, 0), max);
+  }
+  function ponerReloj(id, n) {
+    var max = Number($(id).max) + 1;
+    $(id).value = dosCifras(((n % max) + max) % max); // da la vuelta: 23 → 0 y 0 → 23
+    textoReloj();
+  }
+  function textoReloj() {
+    var h = leerReloj("s-hora"), m = dosCifras(leerReloj("s-minuto"));
+    var texto = (h % 12 === 0 ? 12 : h % 12) + ":" + m + (h < 12 ? " a. m." : " p. m.");
+    if (h === 0 && m === "00") texto += " (medianoche)";
+    if (h === 12 && m === "00") texto += " (mediodía)";
+    $("s-hora-texto").textContent = texto;
+  }
+  formSalida.querySelectorAll("[data-reloj]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.getAttribute("data-reloj");
+      ponerReloj(id, leerReloj(id) + Number(b.getAttribute("data-paso")));
+    });
+  });
+  ["s-hora", "s-minuto"].forEach(function (id) {
+    var paso = id === "s-hora" ? 1 : 5;
+    // Rueda del mouse encima del número: arriba suma, abajo resta (sin mover la ventana)
+    $(id).addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      ponerReloj(id, leerReloj(id) + (ev.deltaY < 0 ? paso : -paso));
+    }, { passive: false });
+    $(id).addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+        ev.preventDefault();
+        ponerReloj(id, leerReloj(id) + (ev.key === "ArrowUp" ? paso : -paso));
+      }
+    });
+    $(id).addEventListener("input", textoReloj);
+    $(id).addEventListener("blur", function () { ponerReloj(id, leerReloj(id)); });
+  });
+
   var flyerActual = null; // ruta del flyer de la salida que se está editando
   var formatoDiaAgenda = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" });
 
-  // De la fecha guardada (con zona) al formato del campo «datetime-local», en hora de Colombia
+  // De la fecha guardada (con zona) al formato AAAA-MM-DDTHH:MM, en hora de Colombia
   var partesBogota = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -851,7 +881,6 @@
 
   function abrirSalida(s) {
     formSalida.reset();
-    formSalida.elements.fecha.type = "datetime-local"; // la plantilla empieza como rodada
     salidaActual = s ? s.id : null;
     flyerActual = s && s.flyer_ruta ? s.flyer_ruta : null;
     vistaPrevia($("salida-flyer-vista"), flyerActual ? urlPublica(flyerActual) : "", false, s ? s.flyer_alt : "");
@@ -862,18 +891,21 @@
     var el = formSalida.elements;
     if (s) {
       el.titulo.value = s.titulo || "";
-      el.fecha.value = aCampoFecha(s.fecha);
+      el.fecha.value = aCampoFecha(s.fecha).slice(0, 10);
       el.estado.value = s.estado;
       el.tipo.value = s.tipo === "informativo" ? "informativo" : "rodada";
-      if (s.tipo === "informativo") { el.fecha.type = "date"; el.fecha.value = aCampoFecha(s.fecha).slice(0, 10); }
       el.punto_encuentro.value = s.punto_encuentro || "";
       el.nivel.value = s.nivel || "";
       el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
       el.lider.value = s.lider || "";
       el.descripcion.value = s.descripcion || "";
     }
+    // La hora empieza en 00:00; al editar una rodada se muestra la hora que tiene guardada
+    var horaGuardada = s && s.tipo !== "informativo" ? aCampoFecha(s.fecha).slice(11) : "00:00";
+    ponerReloj("s-hora", Number(horaGuardada.slice(0, 2)));
+    ponerReloj("s-minuto", Number(horaGuardada.slice(3, 5)));
     // Para una salida nueva, no se puede elegir una fecha que ya pasó
-    el.fecha.min = s ? "" : aCampoFecha(new Date().toISOString());
+    el.fecha.min = s ? "" : aCampoFecha(new Date().toISOString()).slice(0, 10);
     ajustarTipoSalida();
     dialogoSalida.showModal();
     el.titulo.focus();
@@ -908,11 +940,12 @@
       avisoSalida("Escribe el nombre " + (informativo ? "del evento" : "de la rodada") + " (mínimo 3 letras).");
       el.titulo.focus(); return;
     }
-    if (informativo ? !/^\d{4}-\d{2}-\d{2}$/.test(el.fecha.value) : !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(el.fecha.value)) {
-      avisoSalida(informativo ? "Elige la fecha del evento." : "Elige la fecha y la hora de salida."); el.fecha.focus(); return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(el.fecha.value)) {
+      avisoSalida(informativo ? "Elige la fecha del evento." : "Elige la fecha de salida."); el.fecha.focus(); return;
     }
+    var horaRodada = "T" + dosCifras(leerReloj("s-hora")) + ":" + dosCifras(leerReloj("s-minuto"));
     // El informativo no tiene hora: se guarda al final del día para que se vea todo ese día
-    var fecha = deCampoFecha(informativo ? el.fecha.value + HORA_INFORMATIVO : el.fecha.value);
+    var fecha = deCampoFecha(el.fecha.value + (informativo ? HORA_INFORMATIVO : horaRodada));
     if (salidaActual === null && new Date(fecha).getTime() < Date.now()) {
       avisoSalida("Esa fecha ya pasó. Elige una fecha futura."); el.fecha.focus(); return;
     }

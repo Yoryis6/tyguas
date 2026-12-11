@@ -571,6 +571,29 @@ p { margin: 0 0 1em; }
 .campo input:focus,
 .campo select:focus,
 .campo textarea:focus { outline: 3px solid var(--dorado); outline-offset: 0; border-color: var(--negro); }
+/* Reloj de la hora de la rodada (panel → Agenda): hora y minutos con flechas grandes para
+   hacer clic, en lugar del selector del navegador que empezaba en la hora actual */
+.reloj { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+/* Cada parte: flecha arriba, número y flecha abajo, en columna */
+.reloj__parte { display: flex; flex-direction: column; align-items: stretch; width: 4.6rem; }
+/* El número centrado y grande, sin las flechitas propias del navegador (van las nuestras) */
+.campo .reloj input {
+  text-align: center; font-size: 1.5rem; font-weight: 700; padding: 0.4rem 0.2rem;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.reloj input::-webkit-outer-spin-button,
+.reloj input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Flechas fáciles de tocar en celular (alto mínimo de 40 px) */
+.reloj__flecha {
+  min-height: 40px; font-size: 0.95rem; cursor: pointer; color: var(--negro);
+  background: #e3e4dc; border: 1px solid #8d8f86;
+}
+.reloj__flecha:hover { background: var(--dorado); }
+.reloj__flecha:focus-visible { outline: 3px solid var(--dorado); outline-offset: 0; }
+/* Los dos puntos entre hora y minutos */
+.reloj__dos { font-size: 1.6rem; font-weight: 800; }
+/* La misma hora en formato a. m. / p. m., para no confundirse con las 24 horas */
+.reloj__texto { font-weight: 600; margin-left: 0.5rem; color: var(--verde-paramo); }
 /* Campo con error: borde rojo de la bandera del jersey */
 .campo [aria-invalid="true"] { border-color: var(--j-rojo); box-shadow: inset 0 0 0 1px var(--j-rojo); }
 /* Casilla de autorización: la casilla a la izquierda y el texto legal al lado */
