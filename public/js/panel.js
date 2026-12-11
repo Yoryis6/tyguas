@@ -744,10 +744,10 @@
   var NIVEL_SALIDA = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
   var ESTADO_SALIDA = { publicada: "Publicada", borrador: "Borrador", cancelada: "Cancelada" };
   var CLASE_ESTADO_SALIDA = { publicada: "aprobado", borrador: "pendiente", cancelada: "rechazado" };
-  var COLUMNAS_SALIDA = "id,titulo,fecha,tipo,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
-  // Mientras no se aplique la migración 20261211130000_agenda_tipo.sql, la columna «tipo» no existe:
-  // la lista se pide sin ella para que la agenda del panel siga funcionando
-  var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA.replace(",tipo", "");
+  var COLUMNAS_SALIDA = "id,titulo,fecha,tipo,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt,enlace_inscripcion";
+  // Mientras no se aplique la migración 20261211140000_agenda_inscripcion.sql, la columna del
+  // enlace de inscripción no existe: la lista se pide sin ella para que la agenda siga funcionando
+  var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA.replace(",enlace_inscripcion", "");
 
   // Rodada o evento informativo: el informativo no lleva nivel, distancia ni líder
   // El evento informativo no lleva hora: se guarda a las 11:59 p. m. de ese día (hora de Colombia)
@@ -898,6 +898,7 @@
       el.nivel.value = s.nivel || "";
       el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
       el.lider.value = s.lider || "";
+      el.enlace_inscripcion.value = s.enlace_inscripcion || "";
       el.descripcion.value = s.descripcion || "";
     }
     // La hora empieza en 00:00; al editar una rodada se muestra la hora que tiene guardada
@@ -953,6 +954,16 @@
     if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
       avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
     }
+    // Enlace de inscripción (opcional, solo rodadas): si lo pegan sin «https://» o con «http://»,
+    // se completa solo, porque la base solo acepta direcciones seguras
+    var enlace = informativo ? "" : el.enlace_inscripcion.value.trim();
+    if (enlace && !/^[a-z][a-z0-9+.-]*:/i.test(enlace)) enlace = "https://" + enlace.replace(/^\/+/, "");
+    if (/^http:\/\//i.test(enlace)) enlace = "https://" + enlace.slice(7);
+    if (!informativo) el.enlace_inscripcion.value = enlace;
+    if (enlace && !(/^https:\/\/[^\s<>"]+$/.test(enlace) && enlace.length >= 12 && enlace.length <= 500)) {
+      avisoSalida("Revisa el enlace de inscripción: cópialo completo de la barra de direcciones, sin espacios.");
+      el.enlace_inscripcion.focus(); return;
+    }
     var datos = {
       titulo: titulo,
       fecha: fecha,
@@ -962,7 +973,8 @@
       nivel: informativo ? null : (el.nivel.value || null),
       distancia_km: distancia ? Number(distancia) : null,
       lider: informativo ? null : (el.lider.value.trim() || null),
-      descripcion: el.descripcion.value.trim() || null
+      descripcion: el.descripcion.value.trim() || null,
+      enlace_inscripcion: enlace || null
     };
     // Flyer: uno nuevo (se achica y se sube antes de guardar), quitar el actual o dejarlo igual
     var archivoFlyer = $("s-flyer").files && $("s-flyer").files[0];
@@ -991,11 +1003,11 @@
           : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: cuerpo });
       };
       return enviar(datos).catch(function (err) {
-        // Sin la migración del tipo, una rodada se guarda igual sin ese dato (antes todo era rodada)
-        if (!err || err.message === "sin-sesion" || datos.tipo !== "rodada") throw err;
-        var sinTipo = Object.assign({}, datos);
-        delete sinTipo.tipo;
-        return enviar(sinTipo);
+        // Sin la migración del enlace de inscripción, una salida sin enlace se guarda igual sin ese dato
+        if (!err || err.message === "sin-sesion" || datos.enlace_inscripcion) throw err;
+        var sinEnlace = Object.assign({}, datos);
+        delete sinEnlace.enlace_inscripcion;
+        return enviar(sinEnlace);
       });
     });
     pedido

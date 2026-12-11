@@ -509,6 +509,10 @@ p { margin: 0 0 1em; }
 .salida__descripcion { color: #d3d6cb; }
 /* Botón «Asistiré» centrado al pie de la tarjeta (pedido del usuario, 2026-12-10) */
 .salida .boton { align-self: center; margin-top: auto; padding: 0.6rem 1.3rem; font-size: 0.88rem; }
+/* «Asistiré» e «Inscríbete» (si la rodada tiene formulario; pedido del usuario, 2026-12-11) lado a
+   lado y centrados al pie de la tarjeta; si no caben, uno debajo del otro */
+.salida__botones { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+.salida__botones .boton { margin-top: 0; }
 /* Equipo de seguridad obligatorio en cada tarjeta: recuadro con borde dorado que lleva a la
    sección «Seguridad en ruta»; en la tarjeta negra (próxima salida) el texto va claro */
 .salida__equipo { display: block; margin: 0 0 0.8rem; padding: 0.4rem 0.6rem; border: 1px solid var(--dorado); border-left-width: 4px; font-size: 0.76rem; line-height: 1.35; color: inherit; text-decoration: none; }

@@ -537,6 +537,8 @@ select pg_temp.sin_escritura('El visitante NO crea salidas',
   'insert into public.salidas (titulo, fecha) values (''PRUEBA-INTRUSO'', now())');
 select pg_temp.sin_escritura('El visitante NO cambia salidas',
   'update public.salidas set titulo = ''cambiado'' where titulo = ''PRUEBA-SALIDA-PUB''');
+select pg_temp.sin_escritura('El visitante NO cambia el enlace de inscripción de una salida',
+  'update public.salidas set enlace_inscripcion = ''https://sitio-falso.com/form'' where titulo = ''PRUEBA-SALIDA-PUB''');
 select pg_temp.sin_escritura('El visitante NO borra salidas',
   'delete from public.salidas where titulo = ''PRUEBA-SALIDA-PUB''');
 
@@ -567,7 +569,13 @@ select pg_temp.debe_fallar('NO se guarda una salida con un nivel que no existe',
 select pg_temp.debe_fallar('NO se guarda un tipo de evento que no existe',
   'insert into public.salidas (titulo, fecha, tipo) values (''PRUEBA-SALIDA-MAL'', now(), ''fiesta'')');
 select pg_temp.con_permiso('El asistente SÍ crea un evento informativo',
-  'insert into public.salidas (titulo, fecha, tipo, nivel, distancia_km, lider) values (''PRUEBA-SALIDA-INFO'', now() + interval ''5 days'', ''informativo'', ''avanzado'', 40, ''PRUEBA'')');
+  'insert into public.salidas (titulo, fecha, tipo, nivel, distancia_km, lider, enlace_inscripcion) values (''PRUEBA-SALIDA-INFO'', now() + interval ''5 days'', ''informativo'', ''avanzado'', 40, ''PRUEBA'', ''https://ejemplo.com/inscripcion'')');
+select pg_temp.con_permiso('El asistente SÍ pone el enlace de inscripción de una rodada',
+  'update public.salidas set enlace_inscripcion = ''https://forms.gle/PRUEBA123'' where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.debe_fallar('NO se guarda un enlace de inscripción sin https',
+  'update public.salidas set enlace_inscripcion = ''http://ejemplo.com/form'' where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.debe_fallar('NO se guarda un enlace de inscripción que no es una dirección',
+  'update public.salidas set enlace_inscripcion = ''javascript:alert(1)'' where titulo = ''PRUEBA-SALIDA-ASIS''');
 
 select pg_temp.salir();
 insert into r (prueba, resultado, detalle)
@@ -576,11 +584,14 @@ select 'El servidor pone el autor de la salida (no el navegador)',
 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
 
 insert into r (prueba, resultado, detalle)
-select 'Un evento informativo queda sin nivel, distancia ni líder (los limpia el servidor)',
-  case when tipo = 'informativo' and nivel is null and distancia_km is null and lider is null then 'OK' else 'FALLA' end, ''
+select 'Un evento informativo queda sin nivel, distancia, líder ni enlace de inscripción (los limpia el servidor)',
+  case when tipo = 'informativo' and nivel is null and distancia_km is null and lider is null and enlace_inscripcion is null then 'OK' else 'FALLA' end, ''
 from public.salidas where titulo = 'PRUEBA-SALIDA-INFO';
 insert into r (prueba, resultado, detalle)
 select 'Las salidas sin tipo quedan como rodada', case when tipo = 'rodada' then 'OK' else 'FALLA' end, coalesce(tipo, 'vacío')
+from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
+insert into r (prueba, resultado, detalle)
+select 'La rodada guarda su enlace de inscripción', case when enlace_inscripcion = 'https://forms.gle/PRUEBA123' then 'OK' else 'FALLA' end, coalesce(enlace_inscripcion, 'vacío')
 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
 
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');

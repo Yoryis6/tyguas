@@ -434,6 +434,13 @@
       tarjeta.append(equipo);
     }
 
+    // «Inscríbete» (pedido del usuario, 2026-12-11): solo en rodadas con enlace a su formulario de
+    // inscripción; se abre en otra pestaña. Solo direcciones https (la base también lo exige)
+    var enlaceInscripcion = !cancelada && !informativo && typeof s.enlace_inscripcion === "string" &&
+      /^https:\/\/[^\s<>"]+$/.test(s.enlace_inscripcion) ? s.enlace_inscripcion : "";
+    var botones = document.createElement("div");
+    botones.className = "salida__botones";
+
     // «Asistiré» (antes «Voy a ir»; pedido del usuario, 2026-12-10): avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
     if (!cancelada) {
       var voy = document.createElement("a");
@@ -443,8 +450,18 @@
       voy.target = "_blank";
       voy.rel = "noopener";
       voy.textContent = "Asistiré";
-      tarjeta.append(voy);
+      botones.append(voy);
     }
+    if (enlaceInscripcion) {
+      var inscribete = document.createElement("a");
+      inscribete.className = "boton boton--borde-claro";
+      inscribete.href = enlaceInscripcion;
+      inscribete.target = "_blank";
+      inscribete.rel = "noopener noreferrer";
+      inscribete.textContent = "Inscríbete";
+      botones.append(inscribete);
+    }
+    if (botones.children.length) tarjeta.append(botones);
     return articulo;
   }
 
@@ -607,9 +624,11 @@
       });
     };
     var columnas = "titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
-    // «tipo» (rodada o informativo) llega con la migración 20261211130000_agenda_tipo.sql; mientras
-    // no esté aplicada, se piden las salidas sin esa columna y todas se muestran como rodadas
-    return pedir(columnas + ",tipo").catch(function () { return pedir(columnas); });
+    // El enlace de inscripción llega con la migración 20261211140000_agenda_inscripcion.sql; mientras
+    // no esté aplicada, se piden las salidas sin esa columna (y, por si acaso, también sin «tipo»)
+    return pedir(columnas + ",tipo,enlace_inscripcion")
+      .catch(function () { return pedir(columnas + ",tipo"); })
+      .catch(function () { return pedir(columnas); });
   }
 
   function salidasDeRespaldo() {

@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=41">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=42">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=20" defer></script>
+  <script src="/public/js/panel.js?v=21" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -630,6 +630,13 @@
       <div class="campo" data-solo-rodada>
         <label for="s-lider">Líder de la salida <span class="opcional">(opcional)</span></label>
         <input id="s-lider" name="lider" type="text" maxlength="80">
+      </div>
+      <!-- Enlace al formulario de inscripción de la rodada (pedido del usuario, 2026-12-11): si se
+           llena, la tarjeta de la portada muestra el botón «Inscríbete» que abre este enlace -->
+      <div class="campo" data-solo-rodada>
+        <label for="s-inscripcion">Enlace del formulario de inscripción <span class="opcional">(opcional)</span></label>
+        <input id="s-inscripcion" name="enlace_inscripcion" type="url" maxlength="500" inputmode="url" placeholder="Ej.: https://forms.gle/…">
+        <p class="formulario__nota">Si la rodada tiene su propio formulario, pega aquí el enlace: la tarjeta mostrará el botón «Inscríbete».</p>
       </div>
       <div class="campo">
         <label for="s-descripcion">Detalles <span class="opcional">(opcional)</span></label>

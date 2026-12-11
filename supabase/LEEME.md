@@ -50,6 +50,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 13. `20261211110000_fondos_secciones.sql` (espacios para fotos de fondo en cifras, agenda, jersey (fija), Strava, seguridad, Únete y tienda)
 14. `20261211120000_tienda_tallas.sql` (la base rechaza tallas que no existen; corrige dos pruebas de la tienda)
 15. `20261211130000_agenda_tipo.sql` (tipo de evento en la agenda: rodada o informativo; el informativo no lleva nivel, distancia, líder ni equipo obligatorio)
+16. `20261211140000_agenda_inscripcion.sql` (enlace opcional al formulario de inscripción de una rodada; la tarjeta muestra «Inscríbete»)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y
