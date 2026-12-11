@@ -134,6 +134,79 @@
   });
   document.addEventListener("click", function () { cerrarPuntos(); });
 
+  // ---------- Ajuste automático a secciones (como en el sitio de la iglesia) ----------
+  // Pedido del usuario, 2026-12-10. Al dejar de desplazarse cerca del comienzo de una sección, la
+  // página se acomoda sola para encuadrarla justo debajo del menú fijo, sin restos de la anterior.
+  // Va a la sección siguiente si su comienzo está a menos del 75 % de la pantalla en la dirección
+  // del movimiento; si no, vuelve a la actual si está a menos del 25 % en contra (en la iglesia se
+  // usa 35 % y 20 %, pero aquí la página se quedaba a medio camino entre dos secciones). Si una
+  // sección es más alta que la pantalla (texto largo), mientras se lee no se mueve. No actúa en celular ni tableta, con
+  // «reducir movimiento», mientras se escribe en un formulario, con el menú o una ventana abierta,
+  // ni al final de la página (pie). Solo en la página que tiene data-secciones-completas (inicio).
+  var contenedorSecciones = document.querySelector("[data-secciones-completas]");
+  if (contenedorSecciones && !reducirMovimiento) (function () {
+    var ESPERA = 180;        // milisegundos sin desplazarse para considerar que la persona se detuvo
+    var DISTANCIA = 0.75;    // en la dirección del movimiento
+    var CORRECCION = 0.25;   // en contra del movimiento
+    var secciones = Array.prototype.slice.call(contenedorSecciones.querySelectorAll(":scope > section"));
+    var pie = document.querySelector("[data-secciones-completas] + .pie");
+    if (pie) secciones.push(pie); // el pie (Contacto) también es un destino
+    var temporizador = null;
+    var ajustando = false;
+    var ultimoY = window.scrollY;
+    var direccion = 1;
+
+    function terminar() { ajustando = false; }
+
+    function ajustar() {
+      if (window.innerWidth < 1024 || window.innerHeight < 640) return;
+      if (document.querySelector(".menu.esta-abierto, dialog[open]")) return;
+      var activo = document.activeElement;
+      if (activo && activo.matches("input, textarea, select")) return;
+
+      var y = window.scrollY;
+      var alto = window.innerHeight;
+      var maximo = document.documentElement.scrollHeight - alto;
+      if (y >= maximo - 4) return; // ya está al final de la página (el pie a la vista)
+
+      var encabezado = document.getElementById("cabecera");
+      var altoMenu = encabezado ? encabezado.offsetHeight : 0;
+      var visible = alto - altoMenu;
+      // Dentro de una sección más alta que la pantalla, mientras le quede contenido abajo, no se mueve
+      var leyendo = secciones.some(function (seccion, i) {
+        var inicio = i === 0 ? 0 : Math.round(seccion.getBoundingClientRect().top + y - altoMenu);
+        var largo = seccion.offsetHeight - (i === 0 ? alto : visible);
+        return largo > 2 && y > inicio + 2 && y < inicio + largo - 2;
+      });
+      if (leyendo) return;
+      var destino = null;
+      secciones.forEach(function (seccion, i) {
+        // Nunca más abajo de lo que la página puede bajar
+        var d = Math.min(maximo, i === 0 ? 0 : Math.round(seccion.getBoundingClientRect().top + y - altoMenu));
+        var diferencia = d - y;
+        if (Math.abs(diferencia) < 2) return;
+        var enDireccion = direccion > 0 ? diferencia > 0 : diferencia < 0;
+        var limite = alto * (enDireccion ? DISTANCIA : CORRECCION);
+        if (Math.abs(diferencia) < limite && (destino === null || Math.abs(diferencia) < Math.abs(destino - y))) destino = d;
+      });
+      if (destino === null) return;
+
+      ajustando = true;
+      window.scrollTo({ top: destino, behavior: "smooth" });
+      setTimeout(terminar, 1000); // por seguridad, si el navegador no avisa que terminó
+    }
+
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY;
+      if (y !== ultimoY) direccion = y > ultimoY ? 1 : -1;
+      ultimoY = y;
+      if (ajustando) return;
+      clearTimeout(temporizador);
+      temporizador = setTimeout(ajustar, ESPERA);
+    }, { passive: true });
+    window.addEventListener("scrollend", function () { if (ajustando) setTimeout(terminar, 50); });
+  })();
+
   // ---------- Agenda y contador ----------
   // Las salidas las publican los líderes en /panel → Agenda (tabla «salidas» de Supabase;
   // el público solo ve las publicadas y canceladas). Si Supabase no responde, se usa el

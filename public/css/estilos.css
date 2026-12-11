@@ -840,6 +840,77 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 }
 
 /* ---------- Reducir movimiento: sin animaciones para quien lo pidió ---------- */
+/* ---------- Secciones de pantalla completa (solo computador) ----------
+   Pedido del usuario, 2026-12-10: como en el sitio de la iglesia, cada sección ocupa toda la pantalla
+   bajo el menú fijo, con su contenido centrado de arriba a abajo, y la página se acomoda sola a cada
+   sección al dejar de bajar (public/js/inicio.js). En celular y tableta no se aplica: las secciones
+   cortas quedarían casi vacías. min-height (no height): si un texto largo no cabe, la sección crece. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  [data-secciones-completas] > section:not(.portada) { min-height: calc(100svh - var(--alto-cabecera)); }
+  [data-secciones-completas] > section:not(.portada):not(.mosaico) {
+    display: flex; flex-direction: column; justify-content: center;
+    padding-block: clamp(2rem, 5svh, 3.5rem);
+  }
+  /* Menos espacio bajo los títulos para que las secciones con mucho contenido quepan */
+  [data-secciones-completas] .encabezado-seccion { margin-bottom: clamp(1.2rem, 3svh, 2.2rem); }
+  [data-secciones-completas] .titulo-grande { font-size: clamp(2.1rem, 3.6vw, 3.2rem); }
+
+  /* Portada: exactamente una pantalla, menú incluido (antes medía casi 100 px más): escudo, nombre y
+     contador se ajustan al alto de la pantalla */
+  [data-secciones-completas] > .portada { min-height: 100svh; padding-bottom: 5.5rem; }
+  [data-secciones-completas] .carrusel { height: clamp(120px, 19svh, 280px); }
+  [data-secciones-completas] .portada__titulo { font-size: clamp(2.8rem, 9svh, 5.6rem); margin-bottom: 0.2em; }
+  [data-secciones-completas] .portada__lema { margin-bottom: 1.2rem; }
+  [data-secciones-completas] .contador { margin-bottom: 1.4rem; }
+
+  /* Accesos (mosaico): las tres casillas llenan la pantalla y su texto se agranda */
+  [data-secciones-completas] > .mosaico { grid-auto-rows: 1fr; }
+  [data-secciones-completas] .mosaico__item { min-height: 0; }
+  [data-secciones-completas] .mosaico__item h2 { font-size: clamp(1.9rem, 2.6vw, 2.6rem); }
+  [data-secciones-completas] .mosaico__item p:not(.antetitulo) { font-size: 1.1rem; }
+
+  /* Banda amarilla: el letrero y su texto más grandes para llenar la pantalla */
+  [data-secciones-completas] .banda__firma { font-size: clamp(3.4rem, 6vw, 5.2rem); }
+  [data-secciones-completas] .banda p:not(.banda__firma) { font-size: 1.2rem; max-width: 640px; }
+
+  /* Nosotros: misión y visión lado a lado (valores debajo, a todo el ancho) para que la sección quepa */
+  [data-secciones-completas] .nosotros__rejilla { grid-template-columns: 0.6fr 1.4fr; }
+  [data-secciones-completas] .nosotros__texto { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; align-content: center; }
+  [data-secciones-completas] .nosotros__texto > * { grid-column: 1 / -1; }
+  [data-secciones-completas] .nosotros__texto > .nosotros__bloque:not(:has(.nosotros__valores)) { grid-column: auto; }
+  /* Nosotros: la imagen se limita al alto de la pantalla para que la sección quepa completa */
+  [data-secciones-completas] .nosotros__imagen img { max-height: calc(100svh - var(--alto-cabecera) - 14rem); }
+  [data-secciones-completas] .nosotros__imagen.con-foto img { max-height: calc(100svh - var(--alto-cabecera) - 10rem); }
+
+  /* Jersey: la imagen y el video no pasan del alto de la pantalla */
+  [data-secciones-completas] .jersey__imagen img { max-height: calc(100svh - var(--alto-cabecera) - 6rem); width: auto; margin-inline: auto; }
+  [data-secciones-completas] .jersey__video video { max-height: calc(100svh - var(--alto-cabecera) - 6rem); }
+
+  /* Cifras: caja y números más grandes, para que no se vea vacía en la pantalla completa */
+  [data-secciones-completas] .cifras__caja { width: min(100%, 1080px); padding: 4rem 1.5rem; }
+  [data-secciones-completas] .cifra__numero { font-size: clamp(3.4rem, 6vw, 5rem); }
+  [data-secciones-completas] .cifra__texto { font-size: 1.15rem; }
+
+  /* Agenda: menos relleno y foto de la tarjeta más baja para que título y tarjetas quepan completos */
+  [data-secciones-completas] > .agenda { padding-block: 1rem; }
+  [data-secciones-completas] .salida__flyer { height: clamp(100px, 15svh, 210px); }
+  /* Niveles: tarjetas un poco más compactas para caber bajo el título */
+  [data-secciones-completas] .nivel { padding: 2rem 1.8rem; }
+
+  /* Club en Strava: título y texto más grandes */
+  [data-secciones-completas] .strava .titulo-grande { font-size: clamp(2.6rem, 4.4vw, 3.8rem); }
+  [data-secciones-completas] .strava p:not(.antetitulo) { font-size: 1.2rem; max-width: 680px; }
+  [data-secciones-completas] .strava .boton { padding: 1.1rem 2.2rem; font-size: 1.05rem; }
+
+  /* Seguridad: casillas del equipo más compactas */
+  [data-secciones-completas] .equipo__item { padding: 1.5rem 1.1rem; }
+
+  /* Pie (Contacto): también ocupa una pantalla con su contenido centrado; antes, al tocar
+     «Contacto» en el menú, la página no podía bajar más y quedaba con un pedazo de la sección
+     anterior arriba (pedido del usuario, 2026-12-10) */
+  [data-secciones-completas] + .pie { min-height: calc(100svh - var(--alto-cabecera)); display: flex; flex-direction: column; justify-content: center; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *,
