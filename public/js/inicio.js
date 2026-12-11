@@ -173,9 +173,11 @@
 
     // Foto de la tarjeta, al estilo de las tarjetas de la iglesia (pedido del usuario, 2026-12-10):
     // el flyer se ve completo y detrás va la misma imagen desenfocada rellenando el recuadro.
-    // Al tocarlo se abre en grande. Sin flyer, va el escudo del grupo para que todas se vean iguales.
+    // Sin flyer, va el escudo del grupo para que todas se vean iguales.
     var urlFlyer = urlMedio(s.flyer_ruta);
-    var marco = document.createElement(urlFlyer ? "a" : "div");
+    // La foto no es un enlace (pedido del usuario: no debe abrirse en otra página); al tocarla se
+    // abre la tarjeta en grande, como al tocar cualquier otra parte de la tarjeta
+    var marco = document.createElement("div");
     marco.className = "salida__flyer" + (urlFlyer ? "" : " salida__flyer--escudo");
     var fondo = document.createElement("img");
     fondo.className = "salida__fondo";
@@ -185,9 +187,6 @@
     foto.className = "salida__foto";
     foto.decoding = "async";
     if (urlFlyer) {
-      marco.href = urlFlyer;
-      marco.target = "_blank";
-      marco.rel = "noopener";
       fondo.src = urlFlyer;
       foto.src = urlFlyer;
       foto.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
@@ -323,7 +322,7 @@
 
     // Clic (o Enter) en una tarjeta: se abre en grande en primer plano y el carrusel se detiene;
     // al cerrarla (botón ×, Escape o clic afuera) vuelve a rotar. Los enlaces de la tarjeta
-    // (flyer, equipo obligatorio, «Voy a ir») siguen funcionando normal.
+    // (equipo obligatorio y «Asistiré») siguen funcionando normal.
     function abrirPrimerPlano(tarjeta) {
       var copia = tarjeta.cloneNode(true);
       copia.removeAttribute("tabindex");
