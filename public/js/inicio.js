@@ -44,12 +44,29 @@
   var cabecera = document.getElementById("cabecera");
   var subir = document.getElementById("subir");
 
+  // El botón para subir aparece al bajar (más de 600 px) o cuando la persona toca la pantalla o
+  // mueve el mouse, y se desvanece a los 2 segundos sin actividad (pedido del usuario, 2026-12-11).
+  var esperaSubir = null;
+  function mostrarSubir() {
+    if (!subir) return; // la página de privacidad no lo tiene
+    if (window.scrollY <= 600) {
+      subir.classList.remove("es-visible");
+      return;
+    }
+    subir.classList.add("es-visible");
+    clearTimeout(esperaSubir);
+    esperaSubir = setTimeout(function () { subir.classList.remove("es-visible"); }, 2000);
+  }
+
   function alDesplazar() {
     var y = window.scrollY;
     cabecera.classList.toggle("con-sombra", y > 10);
-    if (subir) subir.classList.toggle("es-visible", y > 600); // la página de privacidad no lo tiene
+    mostrarSubir();
   }
   window.addEventListener("scroll", alDesplazar, { passive: true });
+  // «Sensor» de toque: en celular, tocar cualquier parte de la pantalla lo hace aparecer otra vez
+  window.addEventListener("touchstart", mostrarSubir, { passive: true });
+  window.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mostrarSubir(); }, { passive: true });
   alDesplazar();
 
   // ---------- Carrusel de la portada (fundido cada 5 segundos) ----------
@@ -133,6 +150,83 @@
     });
   });
   document.addEventListener("click", function () { cerrarPuntos(); });
+
+  // ---------- Jersey que gira (pedido del usuario, 2026-12-11) ----------
+  // 4 vistas (espalda, costado, frente, costado). Al arrastrar, una se funde con la siguiente:
+  // un ancho completo del visor es una vuelta entera. Al soltar, queda en la vista más cercana.
+  // Con el teclado, las flechas izquierda y derecha pasan de vista en vista.
+  var cajaGiro = document.querySelector("[data-giro]");
+  var visor = cajaGiro && cajaGiro.querySelector(".giro");
+  if (visor) {
+    var vistas = visor.querySelectorAll(".giro__vista");
+    var totalVistas = vistas.length;
+    var posicion = 0;
+    var animacionGiro = null;
+
+    var pintarGiro = function () {
+      var p = ((posicion % totalVistas) + totalVistas) % totalVistas;
+      var actual = Math.floor(p);
+      var fraccion = p - actual;
+      var siguiente = (actual + 1) % totalVistas;
+      vistas.forEach(function (vista, n) {
+        vista.classList.remove("es-activa");
+        vista.style.opacity = n === actual ? String(1 - fraccion) : (n === siguiente ? String(fraccion) : "0");
+      });
+      // Los puntos solo tienen sentido sobre la espalda (vista 0, casi quieta)
+      var enEspalda = Math.round(p) % totalVistas === 0 && Math.abs(p - Math.round(p)) < 0.15;
+      cajaGiro.classList.toggle("no-espalda", !enEspalda);
+      if (!enEspalda) cerrarPuntos();
+    };
+
+    var irA = function (destino) {
+      if (animacionGiro) cancelAnimationFrame(animacionGiro);
+      if (reducirMovimiento) { posicion = destino; pintarGiro(); return; }
+      var desde = posicion;
+      var inicio = null;
+      var paso = function (t) {
+        if (inicio === null) inicio = t;
+        var k = Math.min(1, (t - inicio) / 280);
+        posicion = desde + (destino - desde) * (1 - Math.pow(1 - k, 3));
+        pintarGiro();
+        animacionGiro = k < 1 ? requestAnimationFrame(paso) : null;
+      };
+      animacionGiro = requestAnimationFrame(paso);
+    };
+
+    var arrastre = null;
+    visor.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      if (animacionGiro) cancelAnimationFrame(animacionGiro);
+      arrastre = { x: e.clientX, desde: posicion, id: e.pointerId, movido: false };
+      visor.classList.add("es-arrastrando");
+    });
+    visor.addEventListener("pointermove", function (e) {
+      if (!arrastre || e.pointerId !== arrastre.id) return;
+      var dx = e.clientX - arrastre.x;
+      if (!arrastre.movido && Math.abs(dx) > 4) {
+        arrastre.movido = true;
+        try { visor.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual funciona */ }
+      }
+      if (!arrastre.movido) return;
+      posicion = arrastre.desde + dx / (visor.clientWidth / totalVistas);
+      pintarGiro();
+    });
+    var soltar = function (e) {
+      if (!arrastre || (e && e.pointerId !== arrastre.id)) return;
+      arrastre = null;
+      visor.classList.remove("es-arrastrando");
+      irA(Math.round(posicion));
+    };
+    visor.addEventListener("pointerup", soltar);
+    visor.addEventListener("pointercancel", soltar);
+    visor.addEventListener("lostpointercapture", soltar);
+    visor.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        irA(Math.round(posicion) + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    });
+  }
 
   // ---------- Ajuste automático a secciones (como en el sitio de la iglesia) ----------
   // Pedido del usuario, 2026-12-10. Al dejar de desplazarse cerca del comienzo de una sección, la

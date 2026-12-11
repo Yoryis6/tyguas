@@ -296,6 +296,23 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .jersey__rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .jersey__imagen { position: relative; }
 .jersey__imagen img { width: 100%; }
+/* ---------- Jersey que gira (2026-12-11) ---------- */
+/* Columna del jersey más angosta y centrada: las 4 vistas sin fondo llenan todo el recuadro */
+.jersey__imagen { width: 100%; max-width: 420px; justify-self: center; }
+/* Recuadro del visor: se arrastra en horizontal (el desplazamiento vertical del celular sigue) */
+.giro { position: relative; aspect-ratio: 381 / 530; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.giro.es-arrastrando { cursor: grabbing; }
+.giro:focus-visible { outline: 2px solid var(--dorado); outline-offset: 6px; }
+/* Las 4 vistas apiladas; el JavaScript funde una con la siguiente mientras se arrastra */
+.giro__vista { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.35)); }
+.giro__vista.es-activa { opacity: 1; }
+/* Indicación debajo del jersey */
+.giro__ayuda { margin: 0.6rem 0 0; text-align: center; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; opacity: 0.75; }
+.giro__ayuda::before { content: "\2194"; margin-right: 0.45rem; color: var(--dorado); font-size: 1.1em; }
+/* Los puntos están ubicados sobre la espalda: en las otras vistas se esconden */
+.punto, .punto__info { transition: opacity 0.2s, visibility 0.2s; }
+.jersey__imagen.no-espalda .punto,
+.jersey__imagen.no-espalda .punto__info { opacity: 0; visibility: hidden; }
 /* Con video del jersey (subido desde el panel): tres columnas, jersey a un lado, texto en el
    centro y el video al otro lado (pedido del usuario, 2026-12-10). :has() detecta si el video
    está puesto; sin video la sección sigue en dos columnas. */
@@ -937,11 +954,16 @@ body:has(> .pie--solo-final) { display: flex; flex-direction: column; min-height
   .aliados-franja__item { padding-right: 1.4rem; }
 }
 
-/* Botón cuadrado para volver arriba; aparece al bajar */
+/* Botón redondo para volver arriba (pedido del usuario, 2026-12-11): aparece al bajar, tocar la
+   pantalla o mover el mouse, y se desvanece suave a los 2 segundos sin actividad (inicio.js) */
 .subir {
-  position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 40; width: 44px; height: 44px;
-  background: var(--dorado); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+  position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 40; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--dorado); box-shadow: 0 6px 16px rgb(0 0 0 / 0.3);
+  opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0.6s;
 }
+/* Con el mouse encima o enfocado con el teclado no se esconde */
+.subir:hover,
+.subir:focus-visible { opacity: 1; visibility: visible; }
 .subir::before {
   content: ""; position: absolute; left: 50%; top: 55%; width: 12px; height: 12px;
   border-left: 2px solid var(--negro); border-top: 2px solid var(--negro); transform: translate(-50%, -50%) rotate(45deg);
