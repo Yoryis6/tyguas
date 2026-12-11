@@ -169,24 +169,43 @@
     var cancelada = s.estado === "cancelada";
     var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
     var tarjeta = document.createElement("article");
+    var articulo = tarjeta;
     tarjeta.className = "nivel salida" + (destacada ? " nivel--destacado" : "") + (cancelada ? " salida--cancelada" : "");
 
-    // Flyer o foto de la salida (si la subieron en el panel); al tocarla se abre completa
+    // Foto de la tarjeta, al estilo de las tarjetas de la iglesia (pedido del usuario, 2026-12-10):
+    // el flyer se ve completo y detrás va la misma imagen desenfocada rellenando el recuadro.
+    // Al tocarlo se abre en grande. Sin flyer, va el escudo del grupo para que todas se vean iguales.
     var urlFlyer = urlMedio(s.flyer_ruta);
+    var marco = document.createElement(urlFlyer ? "a" : "div");
+    marco.className = "salida__flyer" + (urlFlyer ? "" : " salida__flyer--escudo");
+    var fondo = document.createElement("img");
+    fondo.className = "salida__fondo";
+    fondo.alt = "";
+    fondo.setAttribute("aria-hidden", "true");
+    var foto = document.createElement("img");
+    foto.className = "salida__foto";
+    foto.loading = "lazy";
+    foto.decoding = "async";
     if (urlFlyer) {
-      var enlace = document.createElement("a");
-      enlace.className = "salida__flyer";
-      enlace.href = urlFlyer;
-      enlace.target = "_blank";
-      enlace.rel = "noopener";
-      var flyer = document.createElement("img");
-      flyer.src = urlFlyer;
-      flyer.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
-      flyer.loading = "lazy";
-      flyer.decoding = "async";
-      enlace.appendChild(flyer);
-      tarjeta.append(enlace);
+      marco.href = urlFlyer;
+      marco.target = "_blank";
+      marco.rel = "noopener";
+      fondo.src = urlFlyer;
+      foto.src = urlFlyer;
+      foto.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
+      marco.append(fondo, foto);
+    } else {
+      foto.src = "/public/img/escudo.webp";
+      foto.alt = "";
+      marco.append(foto);
     }
+    fondo.loading = "lazy";
+    tarjeta.append(marco);
+
+    var cuerpo = document.createElement("div");
+    cuerpo.className = "salida__cuerpo";
+    tarjeta.append(cuerpo);
+    tarjeta = cuerpo; // de aquí en adelante, el texto va debajo de la foto
 
     if (destacada) {
       var marca = document.createElement("p");
@@ -253,7 +272,7 @@
       voy.textContent = "Voy a ir";
       tarjeta.append(voy);
     }
-    return tarjeta;
+    return articulo;
   }
 
   function pintarAgenda(salidas, siguiente) {
