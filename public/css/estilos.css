@@ -795,7 +795,8 @@ body:has(> .pie--solo-final) { display: flex; flex-direction: column; min-height
 .aliados-franja__cinta { display: flex; width: max-content; list-style: none; margin: 0; padding: 0; animation: aliados-correr var(--duracion, 30s) linear infinite; }
 /* Se detiene con el mouse encima o al llegar con el teclado, para poder hacer clic en un logo */
 .aliados-franja__ventana:hover .aliados-franja__cinta,
-.aliados-franja__ventana:focus-within .aliados-franja__cinta { animation-play-state: paused; }
+.aliados-franja__ventana:focus-within .aliados-franja__cinta,
+.aliados-franja__ventana:active .aliados-franja__cinta { animation-play-state: paused; } /* :active: en celular se detiene mientras el dedo toca, para no fallar el logo */
 /* El espacio va a la derecha de cada logo (no con gap) para que la media vuelta calce exacta */
 .aliados-franja__item { flex: none; padding-right: 2.2rem; }
 /* Cada logo suelto, sin fondo (pedido del usuario: «que se vean los logos como flotando»); sube y baja

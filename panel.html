@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=30">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=31">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=15" defer></script>
+  <script src="/public/js/panel.js?v=16" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -422,8 +422,9 @@
       </div>
       <div class="campo-doble">
         <div class="campo">
-          <label for="a-enlace">Página web o red social (opcional)</label>
-          <input id="a-enlace" name="enlace" type="url" maxlength="300" placeholder="https://…">
+          <label for="a-enlace">Sitio oficial o red social (opcional)</label>
+          <input id="a-enlace" name="enlace" type="url" maxlength="300" placeholder="Ej.: www.tallerelpedal.com" aria-describedby="a-enlace-ayuda">
+          <p class="formulario__nota" id="a-enlace-ayuda">Si lo pones, al tocar el logo en el sitio se abre esa página. Si lo dejas vacío, el logo solo se muestra.</p>
         </div>
         <div class="campo">
           <label for="a-orden">Orden en la franja (0 va primero)</label>

@@ -1432,11 +1432,16 @@
     var a = aliadoActual;
     var nombre = $("a-nombre").value.trim();
     var enlace = $("a-enlace").value.trim();
+    // El enlace es opcional. Si lo escriben sin «https://» (por ejemplo www.taller.com) o con
+    // «http://», se completa solo, porque la base solo acepta direcciones seguras
+    if (enlace && !/^[a-z][a-z0-9+.-]*:/i.test(enlace)) enlace = "https://" + enlace.replace(/^\/+/, "");
+    if (/^http:\/\//i.test(enlace)) enlace = "https://" + enlace.slice(7);
+    $("a-enlace").value = enlace;
     var orden = Number($("a-orden").value);
     var archivo = $("a-logo").files && $("a-logo").files[0];
     if (nombre.length < 2) { avisoAliado("Escribe el nombre del aliado."); $("a-nombre").focus(); return; }
     if (enlace && !/^https:\/\/[^\s<>"]{4,292}$/.test(enlace)) {
-      avisoAliado("El enlace debe empezar por https:// (cópialo de la barra de direcciones)."); $("a-enlace").focus(); return;
+      avisoAliado("Revisa el enlace: cópialo completo de la barra de direcciones del navegador, sin espacios."); $("a-enlace").focus(); return;
     }
     if (!Number.isInteger(orden) || orden < 0 || orden > 999) { avisoAliado("El orden es un número de 0 a 999."); $("a-orden").focus(); return; }
     if (!a && !archivo) { avisoAliado("Elige el logo del aliado."); $("a-logo").focus(); return; }
