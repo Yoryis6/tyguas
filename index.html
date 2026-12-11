@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=19">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=22">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=19" defer></script>
+  <script src="/public/js/inicio.js?v=22" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -247,16 +247,24 @@
           <p class="antetitulo">Agenda</p>
           <h2 class="titulo-grande" id="agenda-titulo">Próximas salidas</h2>
         </div>
-        <div class="agenda__lista" id="agenda-lista" aria-live="polite">
-          <p class="agenda__vacia">Pronto publicaremos las próximas salidas. Mientras tanto, entérate en el grupo de WhatsApp.</p>
+        <!-- Carrusel de salidas: se ven 4 tarjetas (2 en tableta, 1 en celular) y las flechas pasan
+             de una en una; las flechas solo aparecen si hay más salidas que tarjetas a
+             la vista (public/js/inicio.js) -->
+        <div class="agenda__carrusel">
+          <button type="button" class="agenda__flecha" id="agenda-anterior" aria-controls="agenda-lista" aria-label="Ver la salida anterior" hidden>&larr;</button>
+          <div class="agenda__ventana">
+            <div class="agenda__lista" id="agenda-lista">
+              <p class="agenda__vacia">Pronto publicaremos las próximas salidas. Mientras tanto, entérate en el grupo de WhatsApp.</p>
+            </div>
+          </div>
+          <button type="button" class="agenda__flecha" id="agenda-siguiente" aria-controls="agenda-lista" aria-label="Ver la salida siguiente" hidden>&rarr;</button>
         </div>
-        <!-- Solo aparecen si hay más de 4 salidas: las tarjetas rotan de 4 en 4 (public/js/inicio.js) -->
-        <div class="agenda__controles" id="agenda-controles" hidden>
-          <button type="button" class="boton boton--borde-oscuro boton--chico" id="agenda-anterior" aria-controls="agenda-lista">Anteriores</button>
-          <span class="agenda__pagina" id="agenda-pagina">1 de 1</span>
-          <button type="button" class="boton boton--borde-oscuro boton--chico" id="agenda-siguiente" aria-controls="agenda-lista">Siguientes</button>
-          <button type="button" class="boton boton--borde-oscuro boton--chico" id="agenda-pausa" aria-controls="agenda-lista" aria-pressed="false">Pausar</button>
-        </div>
+        <!-- Tarjeta en primer plano: al hacer clic en una salida se ve en grande y el carrusel se
+             detiene hasta cerrarla (pedido del usuario, 2026-12-10) -->
+        <dialog class="agenda__primer-plano" id="agenda-primer-plano" aria-label="Detalle de la salida">
+          <button type="button" class="agenda__cerrar" id="agenda-cerrar" aria-label="Cerrar y volver a la agenda">&times;</button>
+          <div id="agenda-primer-plano-tarjeta"></div>
+        </dialog>
       </div>
     </section>
 

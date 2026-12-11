@@ -151,11 +151,10 @@
     return new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(texto) ? texto + ":00-05:00" : texto);
   }
 
-  // Tarjetas de la agenda con el mismo diseño de las de «Niveles de rodada» (pedido del
-  // usuario, 2026-12-10): se ven 4 a la vez; si hay más salidas programadas, rotan solas de 4
-  // en 4 hasta mostrarlas todas y vuelven a empezar. La próxima salida va resaltada en negro.
-  var POR_PAGINA = 4;
-  var ROTAR_CADA = 8000; // milisegundos que se ve cada grupo de 4
+  // Tarjetas de la agenda (pedido del usuario, 2026-12-10): carrusel con 4 tarjetas completas a
+  // la vista (2 en tableta, 1 en celular) y flechas que pasan de una en una; si hay más salidas,
+  // también avanza solo. La próxima salida va resaltada en negro.
+  var ROTAR_CADA = 6000; // milisegundos entre un paso y el siguiente
   var WHATSAPP_AGENDA = "573057058843"; // Pablo Mariño, responsable de contenido
 
   function equipoObligatorio() {
@@ -165,12 +164,52 @@
     return nombres.length ? nombres : ["Casco", "Luces", "Hidratación", "Kit de despinche"];
   }
 
+  // Color de la tarjeta según su flyer (pedido del usuario, 2026-12-10): se busca el tono que más
+  // se repite entre los colores vivos de la foto (en 12 grupos de tono; mezclarlos todos daba
+  // café) y se oscurece para que el texto blanco se lea. Si no se puede leer, queda negra.
+  function colorDeFoto(img, tarjeta) {
+    try {
+      var lado = 32;
+      var lienzo = document.createElement("canvas");
+      lienzo.width = lado;
+      lienzo.height = lado;
+      var ctx = lienzo.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, lado, lado);
+      var px = ctx.getImageData(0, 0, lado, lado).data;
+      var grupos = [];
+      for (var k = 0; k < 12; k++) grupos.push({ peso: 0, x: 0, y: 0, sat: 0 });
+      for (var i = 0; i < px.length; i += 4) {
+        var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+        var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        if (d < 0.15 || max < 0.15) continue; // grises, blancos y casi negros no cuentan
+        var h;
+        if (max === r) h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h = (h * 60 + 360) % 360;
+        var sat = d / max;
+        var peso = sat * max;
+        var grupo = grupos[Math.floor(h / 30) % 12];
+        grupo.peso += peso;
+        grupo.x += Math.cos(h * Math.PI / 180) * peso;
+        grupo.y += Math.sin(h * Math.PI / 180) * peso;
+        grupo.sat += sat * peso;
+      }
+      var mejor = grupos.reduce(function (a, c) { return c.peso > a.peso ? c : a; });
+      if (!mejor.peso) return; // foto sin colores vivos: queda negra
+      var tono = (Math.atan2(mejor.y, mejor.x) * 180 / Math.PI + 360) % 360;
+      var saturacion = Math.min(0.65, mejor.sat / mejor.peso);
+      tarjeta.style.setProperty("--tarjeta-fondo",
+        "hsl(" + Math.round(tono) + " " + Math.round(saturacion * 100) + "% 18%)");
+    } catch (e) { /* sin permiso para leer la foto: queda el color por defecto */ }
+  }
+
   function tarjetaSalida(s, destacada) {
     var cancelada = s.estado === "cancelada";
     var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
     var tarjeta = document.createElement("article");
     var articulo = tarjeta;
-    tarjeta.className = "nivel salida" + (destacada ? " nivel--destacado" : "") + (cancelada ? " salida--cancelada" : "");
+    tarjeta.className = "nivel salida" + (destacada ? " salida--destacada" : "") + (cancelada ? " salida--cancelada" : "");
 
     // Foto de la tarjeta, al estilo de las tarjetas de la iglesia (pedido del usuario, 2026-12-10):
     // el flyer se ve completo y detrás va la misma imagen desenfocada rellenando el recuadro.
@@ -184,9 +223,12 @@
     fondo.setAttribute("aria-hidden", "true");
     var foto = document.createElement("img");
     foto.className = "salida__foto";
-    foto.loading = "lazy";
     foto.decoding = "async";
     if (urlFlyer) {
+      // Permiso para leer los colores del flyer (Supabase lo da) y pintar la tarjeta con su color
+      fondo.crossOrigin = "anonymous";
+      foto.crossOrigin = "anonymous";
+      foto.addEventListener("load", function () { colorDeFoto(foto, articulo); });
       marco.href = urlFlyer;
       marco.target = "_blank";
       marco.rel = "noopener";
@@ -199,7 +241,6 @@
       foto.alt = "";
       marco.append(foto);
     }
-    fondo.loading = "lazy";
     tarjeta.append(marco);
 
     var cuerpo = document.createElement("div");
@@ -261,15 +302,15 @@
       tarjeta.append(equipo);
     }
 
-    // «Voy a ir»: avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
+    // «Asistiré» (antes «Voy a ir»; pedido del usuario, 2026-12-10): avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
     if (!cancelada) {
       var voy = document.createElement("a");
-      voy.className = "boton " + (destacada ? "boton--dorado" : "boton--oscuro");
+      voy.className = "boton " + (destacada ? "boton--dorado" : "boton--borde-claro");
       voy.href = "https://wa.me/" + WHATSAPP_AGENDA + "?text=" +
-        encodeURIComponent("Hola Pablo, voy a ir a la salida «" + s.titulo + "» del " + fechaTexto + ".");
+        encodeURIComponent("Hola Pablo, asistiré a la salida «" + s.titulo + "» del " + fechaTexto + ".");
       voy.target = "_blank";
       voy.rel = "noopener";
-      voy.textContent = "Voy a ir";
+      voy.textContent = "Asistiré";
       tarjeta.append(voy);
     }
     return articulo;
@@ -279,59 +320,115 @@
     var lista = document.getElementById("agenda-lista");
     if (!salidas.length) return; // Se queda el mensaje de «pronto publicaremos».
     var tarjetas = salidas.map(function (s) { return tarjetaSalida(s, s === siguiente); });
-    var paginas = Math.ceil(tarjetas.length / POR_PAGINA);
-    var pagina = 0;
+    lista.replaceChildren.apply(lista, tarjetas);
 
-    function mostrar(n, conEfecto) {
-      pagina = (n + paginas) % paginas;
-      var poner = function () {
-        lista.replaceChildren.apply(lista, tarjetas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA));
-        lista.classList.remove("agenda__lista--cambiando");
-        var estado = document.getElementById("agenda-pagina");
-        if (estado) estado.textContent = (pagina + 1) + " de " + paginas;
-      };
-      if (conEfecto && !reducirMovimiento) {
-        lista.classList.add("agenda__lista--cambiando");
-        setTimeout(poner, 300);
-      } else {
-        poner();
-      }
+    var ventana = lista.parentElement;
+    var antes = document.getElementById("agenda-anterior");
+    var despues = document.getElementById("agenda-siguiente");
+    var dialogo = document.getElementById("agenda-primer-plano");
+    var caja = document.getElementById("agenda-primer-plano-tarjeta");
+    var indice = 0; // primera tarjeta a la vista
+
+    // Cuántas tarjetas caben a la vista: lo dice el CSS (--visibles: 4, 2 o 1 según la pantalla)
+    function visibles() {
+      return parseInt(getComputedStyle(lista).getPropertyValue("--visibles"), 10) || 1;
     }
-    mostrar(0, false);
-    if (paginas < 2) return;
+    function maximo() { return Math.max(0, tarjetas.length - visibles()); }
 
-    // Hay más de 4 salidas: controles para pasar a mano y rotación automática
-    var controles = document.getElementById("agenda-controles");
-    var pausa = document.getElementById("agenda-pausa");
-    controles.hidden = false;
+    // Corre la fila para que la tarjeta «n» quede de primera; al pasar del final vuelve al inicio
+    function mover(n) {
+      var max = maximo();
+      indice = n > max ? 0 : (n < 0 ? max : n);
+      var paso = tarjetas.length > 1 ? tarjetas[1].offsetLeft - tarjetas[0].offsetLeft : 0;
+      lista.style.transform = indice ? "translateX(" + (-indice * paso) + "px)" : "";
+    }
+
     var reloj = null;
-    var pausadaPorPersona = reducirMovimiento; // con «reducir movimiento» no rota sola
     function detener() { clearInterval(reloj); reloj = null; }
+    // Rota solo si hay más salidas que tarjetas a la vista, no hay una tarjeta en primer plano y la
+    // persona no pidió «reducir movimiento»
     function arrancar() {
       detener();
-      if (!pausadaPorPersona) reloj = setInterval(function () { mostrar(pagina + 1, true); }, ROTAR_CADA);
+      if (!reducirMovimiento && !dialogo.open && maximo() > 0) reloj = setInterval(function () { mover(indice + 1); }, ROTAR_CADA);
     }
-    function pintarPausa() {
-      pausa.textContent = pausadaPorPersona ? "Reanudar" : "Pausar";
-      pausa.setAttribute("aria-pressed", pausadaPorPersona ? "true" : "false");
+
+    // Flechas y «Pausar» solo si hay más salidas que tarjetas a la vista; si no, quedan centradas
+    function ajustar() {
+      var sobran = maximo() > 0;
+      antes.hidden = !sobran;
+      despues.hidden = !sobran;
+      lista.classList.toggle("agenda__lista--centrada", !sobran);
+      mover(Math.min(indice, maximo()));
+      arrancar();
     }
-    document.getElementById("agenda-anterior").addEventListener("click", function () { mostrar(pagina - 1, true); arrancar(); });
-    document.getElementById("agenda-siguiente").addEventListener("click", function () { mostrar(pagina + 1, true); arrancar(); });
-    pausa.addEventListener("click", function () { pausadaPorPersona = !pausadaPorPersona; pintarPausa(); arrancar(); });
-    // Mientras el mouse o el teclado están sobre las tarjetas, no cambian (para alcanzar a leer)
-    lista.addEventListener("mouseenter", detener);
-    lista.addEventListener("mouseleave", arrancar);
-    lista.addEventListener("focusin", detener);
-    lista.addEventListener("focusout", arrancar);
-    // En celular no hay mouse: al tocar las tarjetas, esperan 15 segundos antes de seguir rotando
+
+    antes.addEventListener("click", function () { mover(indice - 1); arrancar(); });
+    despues.addEventListener("click", function () { mover(indice + 1); arrancar(); });
+
+    // Clic (o Enter) en una tarjeta: se abre en grande en primer plano y el carrusel se detiene;
+    // al cerrarla (botón ×, Escape o clic afuera) vuelve a rotar. Los enlaces de la tarjeta
+    // (flyer, equipo obligatorio, «Voy a ir») siguen funcionando normal.
+    function abrirPrimerPlano(tarjeta) {
+      var copia = tarjeta.cloneNode(true);
+      copia.removeAttribute("tabindex");
+      copia.removeAttribute("role");
+      copia.removeAttribute("aria-label");
+      caja.replaceChildren(copia);
+      detener();
+      dialogo.showModal();
+    }
+    tarjetas.forEach(function (t) {
+      t.tabIndex = 0;
+      t.setAttribute("role", "button");
+      t.setAttribute("aria-label", "Ver en grande: " + t.querySelector("h3").textContent);
+      t.addEventListener("click", function (e) {
+        if (e.target.closest("a, button")) return;
+        abrirPrimerPlano(t);
+      });
+      t.addEventListener("keydown", function (e) {
+        if (e.target !== t || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        abrirPrimerPlano(t);
+      });
+    });
+    document.getElementById("agenda-cerrar").addEventListener("click", function () { dialogo.close(); });
+    dialogo.addEventListener("click", function (e) { if (e.target === dialogo) dialogo.close(); });
+    dialogo.addEventListener("close", function () { caja.replaceChildren(); arrancar(); });
+
+    // Mientras el mouse o el teclado están sobre las tarjetas, no se mueven (para alcanzar a leer)
+    ventana.addEventListener("mouseenter", detener);
+    ventana.addEventListener("mouseleave", arrancar);
+    ventana.addEventListener("focusout", function () { arrancar(); });
+    // Si con el teclado se llega a una tarjeta escondida, la fila se corre hasta mostrarla
+    ventana.addEventListener("focusin", function (e) {
+      detener();
+      ventana.scrollLeft = 0;
+      var i = tarjetas.indexOf(e.target.closest(".salida"));
+      if (i >= 0 && (i < indice || i >= indice + visibles())) mover(Math.min(i, maximo()));
+    });
+
+    // En celular: deslizar con el dedo pasa a la siguiente o a la anterior; al tocar, espera 15 s
+    var inicioX = null;
     var reanudar = null;
-    lista.addEventListener("touchstart", function () {
+    ventana.addEventListener("touchstart", function (e) {
+      inicioX = e.touches[0].clientX;
       detener();
       clearTimeout(reanudar);
       reanudar = setTimeout(arrancar, 15000);
     }, { passive: true });
-    pintarPausa();
-    arrancar();
+    ventana.addEventListener("touchend", function (e) {
+      if (inicioX === null) return;
+      var dx = e.changedTouches[0].clientX - inicioX;
+      inicioX = null;
+      if (Math.abs(dx) > 40 && maximo() > 0) mover(dx < 0 ? indice + 1 : indice - 1);
+    }, { passive: true });
+
+    var espera = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(espera);
+      espera = setTimeout(ajustar, 150);
+    });
+    ajustar();
   }
 
   function iniciarContador(salida) {
