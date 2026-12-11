@@ -436,6 +436,7 @@
     if (nombre === "equipo") cargarEquipo();
     if (nombre === "agenda") cargarAgenda();
     if (nombre === "textos") cargarTextos();
+    if (nombre === "tienda") cargarTienda();
   }
   pestanas.forEach(function (b) {
     b.addEventListener("click", function () { mostrarPestana(b.getAttribute("data-pestana")); });
@@ -1341,6 +1342,186 @@
         avisoMedio(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
       })
       .then(function () { botonesMedio(true); });
+  });
+
+  // =================================================== Tienda oficial (catálogo; los pedidos llegan por WhatsApp)
+  var productos = [];
+  var productoActual = null;
+  var dialogoProducto = $("producto");
+  var DISPONIBILIDAD = { disponible: ["aprobado", "Disponible"], encargo: ["pendiente", "Por encargo"], agotado: ["rechazado", "Agotado"] };
+  var formatoPesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+
+  function precioTexto(p) { return p === null || p === undefined ? "Por confirmar" : formatoPesos.format(p); }
+
+  function avisoTienda(texto, ok) {
+    var aviso = $("tienda-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
+
+  function cargarTienda() {
+    avisoTienda("");
+    $("tienda-recargar").disabled = true;
+    return api("productos?select=id,nombre,descripcion,categoria,precio,tallas,foto_ruta,foto_alt,disponibilidad,orden,visible&order=orden.asc,nombre.asc")
+      .then(function (filas) { productos = filas || []; pintarTienda(); })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { manejarError(err); return; }
+        productos = [];
+        pintarTienda();
+        avisoTienda("No se pudieron cargar los productos. Si es la primera vez, falta aplicar la migración de la tienda en Supabase.");
+      })
+      .then(function () { $("tienda-recargar").disabled = false; });
+  }
+
+  function pintarTienda() {
+    var cuerpo = $("tienda-cuerpo");
+    cuerpo.replaceChildren();
+    $("tienda-vacia").hidden = productos.length > 0;
+    productos.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var celdaFoto = document.createElement("td");
+      if (p.foto_ruta) {
+        var img = document.createElement("img");
+        img.className = "aliado__miniatura";
+        img.src = urlPublica(p.foto_ruta);
+        img.alt = p.foto_alt || "";
+        img.loading = "lazy";
+        celdaFoto.appendChild(img);
+      } else {
+        celdaFoto.textContent = "Sin foto";
+      }
+      tr.appendChild(celdaFoto);
+      tr.appendChild(td(p.nombre + (p.tallas && p.tallas.length ? " (" + p.tallas.join(", ") + ")" : "")));
+      tr.appendChild(td(precioTexto(p.precio)));
+      var d = DISPONIBILIDAD[p.disponibilidad] || ["inactivo", p.disponibilidad];
+      tr.appendChild(chipTexto(d[0], d[1]));
+      tr.appendChild(p.visible ? chipTexto("aprobado", "Se ve") : chipTexto("inactivo", "Oculto"));
+      var acciones = document.createElement("td");
+      acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirProducto(p); }, "Editar " + p.nombre));
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+  }
+
+  function avisoProducto(texto, ok) {
+    var aviso = $("producto-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  function casillasTallas() { return Array.prototype.slice.call(document.querySelectorAll('#producto-form input[name="tallas"]')); }
+
+  function abrirProducto(p) {
+    productoActual = p;
+    $("producto-form").reset();
+    $("producto-titulo").textContent = p ? "Editar producto" : "Nuevo producto";
+    $("producto-mensaje").hidden = true;
+    $("p-nombre").value = p ? p.nombre : "";
+    $("p-categoria").value = p ? p.categoria : "jersey";
+    $("p-precio").value = p && p.precio !== null ? String(p.precio) : "";
+    $("p-descripcion").value = p ? p.descripcion : "";
+    casillasTallas().forEach(function (c) { c.checked = !!(p && p.tallas && p.tallas.indexOf(c.value) >= 0); });
+    $("p-disponibilidad").value = p ? p.disponibilidad : "disponible";
+    $("p-orden").value = p ? p.orden : (productos.length ? Math.min(999, Math.max.apply(null, productos.map(function (x) { return x.orden; })) + 1) : 0);
+    $("p-visible").checked = p ? p.visible : true;
+    $("p-foto-alt").value = p ? p.foto_alt : "";
+    $("p-foto-quitar-caja").hidden = !(p && p.foto_ruta);
+    $("p-foto-etiqueta").textContent = p && p.foto_ruta ? "Cambiar la foto (déjalo vacío para conservar la actual)" : "Foto del producto (JPG, PNG o WebP)";
+    $("producto-borrar").hidden = !p || !esAdmin();
+    vistaPrevia($("producto-vista"), p && p.foto_ruta ? urlPublica(p.foto_ruta) : "", false, p ? p.foto_alt : "");
+    dialogoProducto.showModal();
+    $("p-nombre").focus();
+  }
+
+  function botonesProducto(activos) {
+    $("producto-guardar").disabled = !activos;
+    $("producto-borrar").disabled = !activos;
+  }
+
+  $("producto-nuevo").addEventListener("click", function () { abrirProducto(null); });
+  $("tienda-recargar").addEventListener("click", cargarTienda);
+  $("producto-cerrar").addEventListener("click", function () { dialogoProducto.close(); });
+
+  $("p-foto").addEventListener("change", function () {
+    var archivo = this.files && this.files[0];
+    if (archivo) vistaPrevia($("producto-vista"), URL.createObjectURL(archivo), false, "");
+  });
+
+  $("producto-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var p = productoActual;
+    var nombre = $("p-nombre").value.trim();
+    // El precio se puede escribir con puntos o con el signo de pesos: se dejan solo los números
+    var precioCampo = $("p-precio").value.replace(/[$\s.,]/g, "");
+    var precio = precioCampo === "" ? null : Number(precioCampo);
+    var archivo = $("p-foto").files && $("p-foto").files[0];
+    var quitarFoto = $("p-foto-quitar").checked && !archivo;
+    var alt = $("p-foto-alt").value.trim();
+    var orden = Number($("p-orden").value);
+    var tendraFoto = !!archivo || (p && p.foto_ruta && !quitarFoto);
+    if (nombre.length < 2) { avisoProducto("Escribe el nombre del producto."); $("p-nombre").focus(); return; }
+    if (precio !== null && (!/^\d{1,8}$/.test(precioCampo))) {
+      avisoProducto("Escribe el precio solo con números, sin centavos (ej.: 150000), o déjalo vacío."); $("p-precio").focus(); return;
+    }
+    if (!Number.isInteger(orden) || orden < 0 || orden > 999) { avisoProducto("El orden es un número de 0 a 999."); $("p-orden").focus(); return; }
+    if (tendraFoto && alt.length < 5) { avisoProducto("Describe la foto en pocas palabras (mínimo 5 letras)."); $("p-foto-alt").focus(); return; }
+    botonesProducto(false);
+    avisoProducto(archivo ? "Subiendo la foto… no cierres esta ventana." : "Guardando…", true);
+    var nueva = null;
+    var preparar = !archivo ? Promise.resolve(quitarFoto ? null : (p ? p.foto_ruta : null))
+      : achicarFoto(archivo, 1400).then(function (listo) {
+        nueva = nombreArchivo("tienda", "producto", listo.extension);
+        return subirArchivo(nueva, listo.blob);
+      });
+    preparar
+      .then(function (ruta) {
+        var datos = {
+          nombre: nombre,
+          categoria: $("p-categoria").value,
+          precio: precio,
+          descripcion: $("p-descripcion").value.trim(),
+          tallas: casillasTallas().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }),
+          disponibilidad: $("p-disponibilidad").value,
+          orden: orden,
+          visible: $("p-visible").checked,
+          foto_ruta: ruta,
+          foto_alt: ruta ? alt : ""
+        };
+        return p ? api("productos?id=eq." + p.id, { metodo: "PATCH", cuerpo: datos })
+          : api("productos", { metodo: "POST", cuerpo: datos });
+      })
+      .then(function () {
+        // La foto anterior ya no se usa si se cambió o se quitó
+        if (p && p.foto_ruta && (nueva || quitarFoto)) borrarArchivo(p.foto_ruta);
+        dialogoProducto.close();
+        return cargarTienda().then(function () { avisoTienda("Listo: ya se ve en la tienda (recarga la página de la tienda).", true); });
+      })
+      .catch(function (err) {
+        if (nueva) borrarArchivo(nueva); // no dejar archivos sueltos si algo falló
+        if (err && err.message === "sin-sesion") { dialogoProducto.close(); manejarError(err); return; }
+        avisoProducto(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesProducto(true); });
+  });
+
+  $("producto-borrar").addEventListener("click", function () {
+    var p = productoActual;
+    if (!p || !esAdmin()) return;
+    if (!window.confirm("¿Borrar «" + p.nombre + "» de la tienda? Si solo se acabó, mejor márcalo como agotado o desmarca «Mostrar en la tienda».")) return;
+    botonesProducto(false);
+    api("productos?id=eq." + p.id, { metodo: "DELETE" })
+      .then(function () {
+        if (p.foto_ruta) borrarArchivo(p.foto_ruta);
+        dialogoProducto.close();
+        return cargarTienda().then(function () { avisoTienda("Producto borrado.", true); });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoProducto.close(); manejarError(err); return; }
+        avisoProducto(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesProducto(true); });
   });
 
   // =================================================== Aliados y patrocinadores (franja de logos del pie)

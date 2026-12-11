@@ -818,6 +818,91 @@ select 'Agregar y borrar aliados quedó en el registro',
         and not exists (select 1 from public.aliados where nombre = 'PRUEBA-ALIADO-OCULTO')
        then 'OK' else 'FALLA' end, '';
 
+-- ===================================================== Tienda oficial (catálogo de productos)
+-- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
+select pg_temp.salir();
+insert into storage.objects (bucket_id, name) values ('medios', 'tienda/prueba-producto.webp');
+
+select pg_temp.visitante();
+select pg_temp.sin_escritura('El visitante NO agrega productos',
+  'insert into public.productos (nombre) values (''PRUEBA-PRODUCTO-INTRUSO'')');
+select pg_temp.sin_escritura('El visitante NO sube fotos a la tienda',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''tienda/intruso.webp'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO agrega productos',
+  'insert into public.productos (nombre) values (''PRUEBA-PRODUCTO-INTRUSO'')');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO sube fotos a la tienda',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''tienda/intruso.webp'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
+select pg_temp.con_permiso('El asistente SÍ sube una foto a tienda/',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''tienda/prueba-asistente.webp'')');
+select pg_temp.debe_fallar('NO se agrega un producto con una foto que no se subió',
+  'insert into public.productos (nombre, foto_ruta, foto_alt) values (''PRUEBA-PRODUCTO-MAL'', ''tienda/no-existe.webp'', ''PRUEBA foto'')');
+select pg_temp.debe_fallar('NO se agrega un producto con una foto fuera de su carpeta',
+  'insert into public.productos (nombre, foto_ruta, foto_alt) values (''PRUEBA-PRODUCTO-MAL'', ''aliados/prueba-logo.webp'', ''PRUEBA foto'')');
+select pg_temp.debe_fallar('NO se agrega una foto sin describirla',
+  'insert into public.productos (nombre, foto_ruta) values (''PRUEBA-PRODUCTO-MAL'', ''tienda/prueba-producto.webp'')');
+select pg_temp.debe_fallar('NO se acepta una talla que no existe',
+  'insert into public.productos (nombre, tallas) values (''PRUEBA-PRODUCTO-MAL'', array[''M'', ''<script>''])');
+select pg_temp.debe_fallar('NO se acepta un precio negativo',
+  'insert into public.productos (nombre, precio) values (''PRUEBA-PRODUCTO-MAL'', -1)');
+select pg_temp.debe_fallar('NO se acepta una disponibilidad que no existe',
+  'insert into public.productos (nombre, disponibilidad) values (''PRUEBA-PRODUCTO-MAL'', ''gratis'')');
+select pg_temp.con_permiso('El asistente SÍ agrega un producto con foto, precio y tallas',
+  'insert into public.productos (nombre, precio, tallas, foto_ruta, foto_alt) values (''PRUEBA-PRODUCTO'', 150000, array[''XL'', ''S'', ''M'', ''S''], ''tienda/prueba-producto.webp'', ''PRUEBA jersey de frente'')');
+select pg_temp.con_permiso('El asistente SÍ agrega un producto oculto',
+  'insert into public.productos (nombre, visible) values (''PRUEBA-PRODUCTO-OCULTO'', false)');
+select pg_temp.con_permiso('El asistente SÍ marca un producto como agotado',
+  'update public.productos set disponibilidad = ''agotado'' where nombre = ''PRUEBA-PRODUCTO''');
+select pg_temp.sin_escritura('El asistente NO borra productos',
+  'delete from public.productos where nombre = ''PRUEBA-PRODUCTO''');
+select pg_temp.sin_escritura('Nadie cambia el autor de un producto',
+  'update public.productos set creado_por = ''00000000-0000-0000-0000-00000000c0b2'' where nombre = ''PRUEBA-PRODUCTO''');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El servidor pone el autor y ordena las tallas sin repetir',
+  case when creado_por = '00000000-0000-0000-0000-00000000c0c3' and tallas = array['S', 'M', 'XL']::text[]
+       then 'OK' else 'FALLA' end, array_to_string(tallas, ',')
+from public.productos where nombre = 'PRUEBA-PRODUCTO';
+
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve el producto visible', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.productos where nombre = 'PRUEBA-PRODUCTO';
+select pg_temp.sin_lectura('El visitante NO ve los productos ocultos',
+  'select count(*) from public.productos where nombre = ''PRUEBA-PRODUCTO-OCULTO''');
+select pg_temp.sin_lectura('El visitante NO ve quién agregó los productos',
+  'select count(creado_por) from public.productos');
+select pg_temp.sin_escritura('El visitante NO cambia precios',
+  'update public.productos set precio = 1 where nombre = ''PRUEBA-PRODUCTO''');
+select pg_temp.sin_escritura('El visitante NO borra productos',
+  'delete from public.productos where nombre = ''PRUEBA-PRODUCTO''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_lectura('Una persona con sesión sin rol NO ve los productos ocultos',
+  'select count(*) from public.productos where nombre = ''PRUEBA-PRODUCTO-OCULTO''');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO cambia precios',
+  'update public.productos set precio = 1 where nombre = ''PRUEBA-PRODUCTO''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- administrador
+select pg_temp.con_permiso('El administrador SÍ borra un producto',
+  'delete from public.productos where nombre = ''PRUEBA-PRODUCTO-OCULTO''');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Agregar, cambiar y borrar productos quedó en el registro',
+  case when (select count(*) from public.registro_cambios
+              where accion = 'producto' and detalle->>'nombre' like 'PRUEBA-PRODUCTO%') = 4
+        and not exists (select 1 from public.productos where nombre = 'PRUEBA-PRODUCTO-OCULTO')
+       then 'OK' else 'FALLA' end, '';
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;

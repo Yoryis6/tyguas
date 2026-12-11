@@ -46,6 +46,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 9. `20261210250000_video_jersey.sql` (espacio para el video del jersey, que se sube desde el panel)
 10. `20261210260000_aliados.sql` (logos de aliados y patrocinadores que corren en el pie de la portada)
 11. `20261210270000_aliados_enlace.sql` (corrige la regla del enlace de los aliados: con la anterior no se guardaba ninguno con enlace)
+12. `20261211100000_tienda.sql` (tienda oficial: productos con foto, precio, tallas y disponibilidad; los pedidos llegan por WhatsApp)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y

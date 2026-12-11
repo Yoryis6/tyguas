@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=31">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=32">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=16" defer></script>
+  <script src="/public/js/panel.js?v=17" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -93,6 +93,7 @@
         <button type="button" role="tab" data-pestana="inscripciones" aria-controls="pestana-inscripciones">Inscripciones</button>
         <button type="button" role="tab" data-pestana="agenda" aria-controls="pestana-agenda">Agenda</button>
         <button type="button" role="tab" data-pestana="textos" aria-controls="pestana-textos">Textos y fotos</button>
+        <button type="button" role="tab" data-pestana="tienda" aria-controls="pestana-tienda">Tienda</button>
         <button type="button" role="tab" data-pestana="equipo" aria-controls="pestana-equipo" class="solo-admin">Equipo</button>
         <button type="button" role="tab" data-pestana="cuenta" aria-controls="pestana-cuenta">Mi cuenta</button>
       </div>
@@ -173,6 +174,33 @@
             <tbody id="agenda-cuerpo"></tbody>
           </table>
           <p class="panel__vacio" id="agenda-vacia" hidden>No hay salidas próximas. Usa «Nueva salida» para publicar la siguiente.</p>
+        </div>
+      </div>
+
+      <!-- ----- Tienda oficial (todos los líderes; borrar solo administradores) ----- -->
+      <div id="pestana-tienda" role="tabpanel" hidden>
+        <p class="formulario__nota">Los productos visibles salen en la <strong>tienda del sitio</strong> (página «Tienda»). Quien quiera comprar elige talla y cantidad, y el botón le abre un WhatsApp a Pablo con el pedido ya escrito: el sitio no cobra ni guarda datos de pago. Usa fotos propias de los productos; si sale una persona, que haya dado su permiso.</p>
+        <div class="panel__acciones panel__acciones--lista">
+          <button class="boton boton--dorado" type="button" id="producto-nuevo">Agregar producto</button>
+          <button class="boton boton--borde-oscuro" type="button" id="tienda-recargar">Actualizar lista</button>
+          <a class="boton boton--borde-oscuro" href="/tienda" target="_blank" rel="noopener">Ver la tienda</a>
+        </div>
+        <p class="panel__aviso" id="tienda-mensaje" role="status" hidden></p>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Foto</th>
+                <th scope="col">Producto</th>
+                <th scope="col">Precio</th>
+                <th scope="col">Disponibilidad</th>
+                <th scope="col">En el sitio</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="tienda-cuerpo"></tbody>
+          </table>
+          <p class="panel__vacio" id="tienda-vacia" hidden>Todavía no hay productos. Usa «Agregar producto» para poner el primero (por ejemplo, el jersey oficial).</p>
         </div>
       </div>
 
@@ -400,6 +428,89 @@
       <div class="panel__acciones">
         <button class="boton boton--dorado" type="submit" id="medio-guardar">Subir y poner en el sitio</button>
         <button class="boton boton--borde-oscuro" type="button" id="medio-quitar">Quitar del sitio</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Agregar o editar un producto de la tienda ================= -->
+  <dialog class="ficha" id="producto" aria-labelledby="producto-titulo">
+    <div class="ficha__encabezado">
+      <h2 id="producto-titulo">Nuevo producto</h2>
+      <button class="ficha__cerrar" type="button" id="producto-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form class="formulario ficha__form" id="producto-form" novalidate>
+      <div class="campo">
+        <label for="p-nombre">Nombre del producto</label>
+        <input id="p-nombre" name="nombre" type="text" required minlength="2" maxlength="80" placeholder="Ej.: Jersey oficial TYGUAS Colombia">
+      </div>
+      <div class="campo-doble">
+        <div class="campo">
+          <label for="p-categoria">Categoría</label>
+          <select id="p-categoria" name="categoria">
+            <option value="jersey">Jersey</option>
+            <option value="ropa">Ropa</option>
+            <option value="accesorios">Accesorios</option>
+            <option value="otros">Otros</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="p-precio">Precio en pesos (vacío = «por confirmar»)</label>
+          <input id="p-precio" name="precio" type="text" inputmode="numeric" maxlength="12" placeholder="Ej.: 150000">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="p-descripcion">Descripción (materiales, detalles, tiempo de entrega)</label>
+        <textarea id="p-descripcion" name="descripcion" rows="4" maxlength="600"></textarea>
+      </div>
+      <fieldset class="campo-grupo">
+        <legend>Tallas que se pueden pedir (ninguna si no lleva talla)</legend>
+        <div class="opciones">
+            <label><input type="checkbox" name="tallas" value="4"> 4</label>
+            <label><input type="checkbox" name="tallas" value="6"> 6</label>
+            <label><input type="checkbox" name="tallas" value="8"> 8</label>
+            <label><input type="checkbox" name="tallas" value="10"> 10</label>
+            <label><input type="checkbox" name="tallas" value="12"> 12</label>
+            <label><input type="checkbox" name="tallas" value="14"> 14</label>
+            <label><input type="checkbox" name="tallas" value="16"> 16</label>
+            <label><input type="checkbox" name="tallas" value="XS"> XS</label>
+            <label><input type="checkbox" name="tallas" value="S"> S</label>
+            <label><input type="checkbox" name="tallas" value="M"> M</label>
+            <label><input type="checkbox" name="tallas" value="L"> L</label>
+            <label><input type="checkbox" name="tallas" value="XL"> XL</label>
+            <label><input type="checkbox" name="tallas" value="XXL"> XXL</label>
+            <label><input type="checkbox" name="tallas" value="XXXL"> XXXL</label>
+            <label><input type="checkbox" name="tallas" value="Única"> Única</label>
+        </div>
+      </fieldset>
+      <div class="campo-doble">
+        <div class="campo">
+          <label for="p-disponibilidad">Disponibilidad</label>
+          <select id="p-disponibilidad" name="disponibilidad">
+            <option value="disponible">Disponible</option>
+            <option value="encargo">Por encargo</option>
+            <option value="agotado">Agotado</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="p-orden">Orden en la tienda (0 va primero)</label>
+          <input id="p-orden" name="orden" type="number" min="0" max="999" step="1" value="0">
+        </div>
+      </div>
+      <div class="medio__vista" id="producto-vista"></div>
+      <div class="campo">
+        <label for="p-foto" id="p-foto-etiqueta">Foto del producto (JPG, PNG o WebP)</label>
+        <input id="p-foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <label class="panel__casilla" id="p-foto-quitar-caja" hidden><input type="checkbox" id="p-foto-quitar"> Quitar la foto actual</label>
+      <div class="campo">
+        <label for="p-foto-alt">Describe la foto en pocas palabras</label>
+        <input id="p-foto-alt" name="foto_alt" type="text" maxlength="200" placeholder="Ej.: Jersey oficial visto de espalda, con el escudo">
+      </div>
+      <label class="panel__casilla"><input type="checkbox" id="p-visible" checked> Mostrar en la tienda</label>
+      <p class="panel__aviso" id="producto-mensaje" role="status" hidden></p>
+      <div class="panel__acciones">
+        <button class="boton boton--dorado" type="submit" id="producto-guardar">Guardar</button>
+        <button class="boton boton--borde-oscuro solo-admin" type="button" id="producto-borrar">Borrar</button>
       </div>
     </form>
   </dialog>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tienda oficial | TYGUAS del Páramo Colombia</title>
+  <meta name="description" content="Tienda oficial de TYGUAS del Páramo Colombia: el jersey de la familia y más productos del club. Elige tu talla y haz tu pedido por WhatsApp.">
+  <meta name="theme-color" content="#111110">
+  <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/public/img/icono-180.png">
+  <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/public/css/estilos.css?v=32">
+  <script src="/public/js/inicio.js?v=29" defer></script>
+  <script src="/public/js/config.js?v=12" defer></script>
+  <script src="/public/js/tienda.js?v=1" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera" id="cabecera">
+    <div class="cabecera__fila">
+      <a class="marca" href="/" aria-label="TYGUAS del Páramo Colombia, ir al inicio">
+        <img src="/public/img/escudo-120.webp" alt="" width="40" height="46">
+        <span class="marca__texto">TYGUAS<span class="marca__sub">del Páramo Colombia</span></span>
+      </a>
+      <button class="menu-boton" type="button" aria-expanded="false" aria-controls="menu" id="menu-boton">
+        <span class="menu-boton__barras" aria-hidden="true"></span>
+        <span class="oculto">Abrir menú</span>
+      </button>
+      <nav class="menu" id="menu" aria-label="Principal">
+        <ul>
+          <li><a href="/#agenda">Agenda</a></li>
+          <li><a href="/#niveles">Niveles</a></li>
+          <li><a href="/#jersey">Jersey</a></li>
+          <li><a href="/tienda" aria-current="page">Tienda</a></li>
+          <li><a href="/#seguridad">Seguridad</a></li>
+          <li><a href="/#nosotros">Nosotros</a></li>
+          <li><a href="/#contacto">Contacto</a></li>
+        </ul>
+        <a class="boton boton--dorado boton--chico" href="/#unete">Únete</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="tienda">
+    <!-- Presentación: cómo se compra (pedido por WhatsApp a Pablo; el sitio no cobra, regla 8) -->
+    <section class="tienda__portada" aria-labelledby="tienda-titulo">
+      <div class="contenedor">
+        <p class="antetitulo">Tienda oficial</p>
+        <h1 class="titulo-grande" id="tienda-titulo">Lleva los colores del páramo</h1>
+        <p class="tienda__intro">El jersey de la familia y los productos oficiales de TYGUAS del Páramo Colombia. Elige el producto, la talla y la cantidad, y haz tu pedido por WhatsApp.</p>
+        <ol class="tienda__pasos">
+          <li><strong>Elige</strong> el producto, la talla y la cantidad.</li>
+          <li><strong>Pide por WhatsApp:</strong> el mensaje a Pablo Mariño sale ya escrito.</li>
+          <li><strong>Pablo te confirma</strong> la disponibilidad, la forma de pago y la entrega.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Catálogo: lo pinta public/js/tienda.js con los productos visibles de Supabase
+         (/panel → Tienda). Sin conexión o sin productos queda el aviso de abajo. -->
+    <section class="tienda__catalogo" aria-labelledby="catalogo-titulo">
+      <div class="contenedor">
+        <h2 class="oculto" id="catalogo-titulo">Productos</h2>
+        <div class="tienda__filtros" id="tienda-filtros" role="group" aria-label="Filtrar por categoría" hidden></div>
+        <div class="tienda__lista" id="tienda-lista" aria-live="polite">
+          <p class="tienda__cargando">Cargando los productos…</p>
+        </div>
+        <div class="tienda__vacia" id="tienda-vacia" hidden>
+          <p>Muy pronto publicaremos aquí los productos de la tienda. Mientras tanto, pregúntale a Pablo por el jersey oficial, sus precios y tallas.</p>
+          <a class="boton boton--dorado" href="https://wa.me/573057058843?text=Hola%20Pablo%2C%20quiero%20informaci%C3%B3n%20de%20la%20tienda%20de%20TYGUAS%20(jersey%20oficial%2C%20precios%20y%20tallas)." rel="noopener" target="_blank">Preguntar por WhatsApp</a>
+        </div>
+        <p class="tienda__nota">Precios en pesos colombianos. El envío, si lo necesitas, se acuerda con Pablo. El sitio no recibe pagos ni guarda datos de tarjetas.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie pie--solo-final">
+    <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · <a href="/privacidad">Política de tratamiento de datos</a> · Sitio desarrollado por <a href="https://www.infinitysystems.tech" target="_blank" rel="noopener">Infinity Systems</a></p>
+  </footer>
+</body>
+</html>
