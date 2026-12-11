@@ -164,46 +164,6 @@
     return nombres.length ? nombres : ["Casco", "Luces", "Hidratación", "Kit de despinche"];
   }
 
-  // Color de la tarjeta según su flyer (pedido del usuario, 2026-12-10): se busca el tono que más
-  // se repite entre los colores vivos de la foto (en 12 grupos de tono; mezclarlos todos daba
-  // café) y se oscurece para que el texto blanco se lea. Si no se puede leer, queda negra.
-  function colorDeFoto(img, tarjeta) {
-    try {
-      var lado = 32;
-      var lienzo = document.createElement("canvas");
-      lienzo.width = lado;
-      lienzo.height = lado;
-      var ctx = lienzo.getContext("2d", { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0, lado, lado);
-      var px = ctx.getImageData(0, 0, lado, lado).data;
-      var grupos = [];
-      for (var k = 0; k < 12; k++) grupos.push({ peso: 0, x: 0, y: 0, sat: 0 });
-      for (var i = 0; i < px.length; i += 4) {
-        var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
-        var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-        if (d < 0.15 || max < 0.15) continue; // grises, blancos y casi negros no cuentan
-        var h;
-        if (max === r) h = ((g - b) / d) % 6;
-        else if (max === g) h = (b - r) / d + 2;
-        else h = (r - g) / d + 4;
-        h = (h * 60 + 360) % 360;
-        var sat = d / max;
-        var peso = sat * max;
-        var grupo = grupos[Math.floor(h / 30) % 12];
-        grupo.peso += peso;
-        grupo.x += Math.cos(h * Math.PI / 180) * peso;
-        grupo.y += Math.sin(h * Math.PI / 180) * peso;
-        grupo.sat += sat * peso;
-      }
-      var mejor = grupos.reduce(function (a, c) { return c.peso > a.peso ? c : a; });
-      if (!mejor.peso) return; // foto sin colores vivos: queda negra
-      var tono = (Math.atan2(mejor.y, mejor.x) * 180 / Math.PI + 360) % 360;
-      var saturacion = Math.min(0.65, mejor.sat / mejor.peso);
-      tarjeta.style.setProperty("--tarjeta-fondo",
-        "hsl(" + Math.round(tono) + " " + Math.round(saturacion * 100) + "% 18%)");
-    } catch (e) { /* sin permiso para leer la foto: queda el color por defecto */ }
-  }
-
   function tarjetaSalida(s, destacada) {
     var cancelada = s.estado === "cancelada";
     var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
@@ -225,11 +185,6 @@
     foto.className = "salida__foto";
     foto.decoding = "async";
     if (urlFlyer) {
-      // Permiso para leer los colores del flyer (Supabase lo da) y pintar la tarjeta con su color
-      fondo.crossOrigin = "anonymous";
-      foto.crossOrigin = "anonymous";
-      // La próxima salida se queda negra; las demás toman el color de su flyer
-      if (!destacada) foto.addEventListener("load", function () { colorDeFoto(foto, articulo); });
       marco.href = urlFlyer;
       marco.target = "_blank";
       marco.rel = "noopener";
@@ -306,7 +261,7 @@
     // «Asistiré» (antes «Voy a ir»; pedido del usuario, 2026-12-10): avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
     if (!cancelada) {
       var voy = document.createElement("a");
-      voy.className = "boton " + (destacada ? "boton--dorado" : "boton--borde-claro");
+      voy.className = "boton boton--dorado"; // amarillo en todas las tarjetas (pedido del usuario)
       voy.href = "https://wa.me/" + WHATSAPP_AGENDA + "?text=" +
         encodeURIComponent("Hola Pablo, asistiré a la salida «" + s.titulo + "» del " + fechaTexto + ".");
       voy.target = "_blank";

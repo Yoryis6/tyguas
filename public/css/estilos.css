@@ -442,16 +442,13 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
    usuario, 2026-12-10): esquinas redondeadas, foto arriba y toda la información debajo, alineada a
    la izquierda. Toma de .nivel el borde y la columna flex; estas reglas son sus diferencias.
    Fondo blanco porque la sección de agenda es color hueso; la próxima salida va en negro */
-/* Fondo del color de su flyer (--tarjeta-fondo lo pone inicio.js, oscurecido) y texto claro;
-   mientras carga la foto, o si no tiene, queda negra (pedido del usuario, 2026-12-10) */
-.salida { background: var(--tarjeta-fondo, var(--negro)); color: #fff; border-color: transparent; padding: 0; text-align: left; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 28px rgba(17, 17, 16, 0.08); transition: transform 0.25s, box-shadow 0.25s, background-color 0.6s; }
+/* Todas las tarjetas en negro con texto claro, como la de la próxima salida (pedido del usuario,
+   2026-12-10: «se ve mejor» que tomar el color del flyer) */
+.salida { background: var(--negro); color: #fff; border-color: transparent; padding: 0; text-align: left; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 28px rgba(17, 17, 16, 0.08); transition: transform 0.25s, box-shadow 0.25s; }
 .salida:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(17, 17, 16, 0.14); }
-/* La próxima salida siempre en negro (pedido del usuario: «la primera tarjeta se le quitó el color
-   negro»), con la marca, un borde dorado y el botón dorado; solo las demás toman el color del flyer */
-.salida--destacada { background: var(--negro); box-shadow: inset 0 0 0 2px var(--dorado), 0 10px 28px rgba(17, 17, 16, 0.08); }
+/* La próxima salida se distingue por la marca «Próxima salida» y un borde dorado */
+.salida--destacada { box-shadow: inset 0 0 0 2px var(--dorado), 0 10px 28px rgba(17, 17, 16, 0.08); }
 .salida--destacada:hover { box-shadow: inset 0 0 0 2px var(--dorado), 0 16px 36px rgba(17, 17, 16, 0.14); }
-/* Sin flyer: el verde páramo del escudo */
-.salida:has(.salida__flyer--escudo) { --tarjeta-fondo: #1c2a1c; }
 /* Foto: el flyer se ve completo (contain) y detrás la misma imagen desenfocada y
    oscurecida rellena los bordes, en vez de franjas negras vacías */
 /* Alto según la pantalla (entre 120 y 240 px) para que la tarjeta completa quepa a la vista */
