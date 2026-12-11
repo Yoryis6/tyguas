@@ -307,12 +307,12 @@
   // respaldo /public/data/salidas.json. Formato de cada salida: { "titulo", "fecha",
   //   "punto_encuentro", "nivel", "distancia_km", "lider", "descripcion", "estado" }.
   var formatoFecha = new Intl.DateTimeFormat("es-CO", {
-    weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
+    weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit",
     timeZone: "America/Bogota"
   });
   // El evento informativo no tiene hora (se guarda a las 23:59): solo se muestra el día
   var formatoDia = new Intl.DateTimeFormat("es-CO", {
-    weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota"
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Bogota"
   });
   var NIVELES = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
 
