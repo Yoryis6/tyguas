@@ -659,9 +659,18 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .seccion-fondo img { filter: blur(2px); transform: scale(1.03); }
 /* Agenda sin foto subida: el jersey (bandera) de respaldo se deja nítido, como lo aprobó el usuario */
 .seccion-fondo img.fondo-respaldo { filter: none; transform: none; }
-/* Jersey: foto fija que no se mueve al bajar (efecto «ventana»); el recorte la limita a la sección */
-.seccion-fondo--fija { clip-path: inset(0); }
-.seccion-fondo--fija img { position: fixed; inset: 0; width: 100vw; height: 100vh; filter: none; transform: none; }
+/* Pedido del usuario: TODAS las fotos de fondo quedan fijas al bajar, como la del jersey (efecto
+   «ventana»); el recorte (clip-path) limita cada foto a su sección */
+.seccion-fondo { clip-path: inset(0); }
+.seccion-fondo img { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+/* Jersey: su foto va nítida (sin difuminar), como la aprobó el usuario */
+.seccion-fondo--fija img { filter: none; transform: none; }
+/* Separación difuminada entre secciones (pedido del usuario): la foto se desvanece arriba y abajo
+   hacia el negro de la sección, así no hay un corte seco con la sección vecina */
+.seccion-fondo {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 110px, #000 calc(100% - 110px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 110px, #000 calc(100% - 110px), transparent 100%);
+}
 /* En el jersey la foto va en el plano 0 y el contenido encima sin «isolation», para que el video
    ampliado (position: fixed) siga quedando por encima de todo el sitio */
 .jersey.con-fondo { isolation: auto; background: var(--negro); color: #fff; }
