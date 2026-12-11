@@ -310,6 +310,10 @@
     weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit",
     timeZone: "America/Bogota"
   });
+  // El evento informativo no tiene hora (se guarda a las 23:59): solo se muestra el día
+  var formatoDia = new Intl.DateTimeFormat("es-CO", {
+    weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota"
+  });
   var NIVELES = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
 
   function fechaColombia(texto) {
@@ -335,7 +339,7 @@
     var cancelada = s.estado === "cancelada";
     // Evento informativo (pedido del usuario, 2026-12-11): sin nivel, distancia, líder ni equipo obligatorio
     var informativo = s.tipo === "informativo";
-    var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
+    var fechaTexto = (informativo ? formatoDia : formatoFecha).format(fechaColombia(s.fecha));
     var tarjeta = document.createElement("article");
     var articulo = tarjeta;
     tarjeta.className = "nivel salida" + (destacada ? " salida--destacada" : "") + (cancelada ? " salida--cancelada" : "");
@@ -621,8 +625,9 @@
       var proximas = (Array.isArray(todas) ? todas : [])
         .filter(function (s) { return s && s.titulo && s.fecha && s.estado !== "borrador" && fechaColombia(s.fecha).getTime() > ahora; })
         .sort(function (a, b) { return fechaColombia(a.fecha) - fechaColombia(b.fecha); });
-      // El contador y la tarjeta resaltada van a la próxima salida que NO esté cancelada
-      var siguiente = proximas.filter(function (s) { return s.estado !== "cancelada"; })[0];
+      // El contador y la tarjeta resaltada van a la próxima rodada que NO esté cancelada
+      // (los eventos informativos no tienen hora, así que no entran al contador)
+      var siguiente = proximas.filter(function (s) { return s.estado !== "cancelada" && s.tipo !== "informativo"; })[0];
       pintarAgenda(proximas, siguiente);
       if (siguiente) iniciarContador(siguiente);
     })

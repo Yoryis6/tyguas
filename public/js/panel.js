@@ -750,15 +750,35 @@
   var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA.replace(",tipo", "");
 
   // Rodada o evento informativo: el informativo no lleva nivel, distancia ni líder
+  // El evento informativo no lleva hora: se guarda a las 11:59 p. m. de ese día (hora de Colombia)
+  // para que siga en la agenda todo el día, y el sitio muestra solo la fecha
+  var HORA_INFORMATIVO = "T23:59";
   function ajustarTipoSalida() {
     var informativo = $("s-tipo").value === "informativo";
     formSalida.querySelectorAll("[data-solo-rodada]").forEach(function (caja) { caja.hidden = informativo; });
-    $("s-encuentro-rotulo").textContent = informativo ? "Lugar del evento" : "Punto de encuentro";
+    $("s-encuentro-rotulo").textContent = informativo ? "Lugar" : "Punto de encuentro";
+    $("s-titulo-rotulo").textContent = informativo ? "Nombre del evento" : "Nombre de la rodada";
+    $("s-titulo").placeholder = informativo ? "Ej.: Día Internacional de las Montañas" : "Ej.: Rodada al páramo de Sumapaz";
+    $("s-encuentro").placeholder = informativo ? "Ej.: Parque principal de Usme" : "Ej.: Portal Usme, frente a la estación";
+    $("s-descripcion").placeholder = informativo ? "De qué se trata el evento…" : "Qué llevar, ritmo, regreso aproximado…";
+    $("s-fecha-rotulo").textContent = informativo ? "Fecha" : "Fecha y hora de salida (hora de Colombia)";
+    // Campo de fecha: solo el día para el informativo; día y hora para la rodada (se conserva el día)
+    var campo = $("s-fecha");
+    var tipoCampo = informativo ? "date" : "datetime-local";
+    if (campo.type !== tipoCampo) {
+      var dia = campo.value ? campo.value.slice(0, 10) : "";
+      var minimo = campo.min ? campo.min.slice(0, 10) : "";
+      campo.type = tipoCampo;
+      campo.min = minimo ? (informativo ? minimo : minimo + "T00:00") : "";
+      campo.value = dia && informativo ? dia : "";
+      if (dia && !informativo) campo.value = ""; // la rodada necesita la hora: se elige de nuevo
+    }
     $("s-tipo-nota").textContent = informativo
       ? "Solo informa: la tarjeta no muestra nivel, distancia, líder ni el equipo obligatorio."
       : "La tarjeta muestra el nivel, la distancia, el líder y el equipo obligatorio.";
   }
   var flyerActual = null; // ruta del flyer de la salida que se está editando
+  var formatoDiaAgenda = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" });
 
   // De la fecha guardada (con zona) al formato del campo «datetime-local», en hora de Colombia
   var partesBogota = new Intl.DateTimeFormat("en-CA", {
@@ -806,7 +826,8 @@
     cuerpo.replaceChildren();
     salidas.forEach(function (s) {
       var tr = document.createElement("tr");
-      tr.appendChild(td(formatoFechaHora.format(new Date(s.fecha))));
+      // El evento informativo no tiene hora: en la lista solo va el día
+      tr.appendChild(td(s.tipo === "informativo" ? formatoDiaAgenda.format(new Date(s.fecha)) : formatoFechaHora.format(new Date(s.fecha))));
       tr.appendChild(td(s.titulo));
       tr.appendChild(td(s.tipo === "informativo" ? "Informativo" : (NIVEL_SALIDA[s.nivel] || "—")));
       var celdaEstado = document.createElement("td");
@@ -830,12 +851,13 @@
 
   function abrirSalida(s) {
     formSalida.reset();
+    formSalida.elements.fecha.type = "datetime-local"; // la plantilla empieza como rodada
     salidaActual = s ? s.id : null;
     flyerActual = s && s.flyer_ruta ? s.flyer_ruta : null;
     vistaPrevia($("salida-flyer-vista"), flyerActual ? urlPublica(flyerActual) : "", false, s ? s.flyer_alt : "");
     $("s-flyer-alt").value = s && s.flyer_alt ? s.flyer_alt : "";
     $("s-flyer-quitar-caja").hidden = !flyerActual;
-    $("salida-titulo-dialogo").textContent = s ? "Editar salida" : "Nueva salida";
+    $("salida-titulo-dialogo").textContent = s ? "Editar evento" : "Nuevo evento";
     $("salida-mensaje").hidden = true;
     var el = formSalida.elements;
     if (s) {
@@ -843,6 +865,7 @@
       el.fecha.value = aCampoFecha(s.fecha);
       el.estado.value = s.estado;
       el.tipo.value = s.tipo === "informativo" ? "informativo" : "rodada";
+      if (s.tipo === "informativo") { el.fecha.type = "date"; el.fecha.value = aCampoFecha(s.fecha).slice(0, 10); }
       el.punto_encuentro.value = s.punto_encuentro || "";
       el.nivel.value = s.nivel || "";
       el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
@@ -879,14 +902,20 @@
     var el = formSalida.elements;
     var titulo = el.titulo.value.trim();
     var distancia = el.distancia_km.value.trim();
+    var informativo = el.tipo.value === "informativo";
     // Validación en el navegador (la base vuelve a validar todo)
-    if (titulo.length < 3) { avisoSalida("Escribe el nombre de la salida (mínimo 3 letras)."); el.titulo.focus(); return; }
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(el.fecha.value)) { avisoSalida("Elige la fecha y la hora de salida."); el.fecha.focus(); return; }
-    var fecha = deCampoFecha(el.fecha.value);
+    if (titulo.length < 3) {
+      avisoSalida("Escribe el nombre " + (informativo ? "del evento" : "de la rodada") + " (mínimo 3 letras).");
+      el.titulo.focus(); return;
+    }
+    if (informativo ? !/^\d{4}-\d{2}-\d{2}$/.test(el.fecha.value) : !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(el.fecha.value)) {
+      avisoSalida(informativo ? "Elige la fecha del evento." : "Elige la fecha y la hora de salida."); el.fecha.focus(); return;
+    }
+    // El informativo no tiene hora: se guarda al final del día para que se vea todo ese día
+    var fecha = deCampoFecha(informativo ? el.fecha.value + HORA_INFORMATIVO : el.fecha.value);
     if (salidaActual === null && new Date(fecha).getTime() < Date.now()) {
       avisoSalida("Esa fecha ya pasó. Elige una fecha futura."); el.fecha.focus(); return;
     }
-    var informativo = el.tipo.value === "informativo";
     if (informativo) distancia = ""; // el evento informativo no lleva distancia
     if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
       avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
@@ -906,9 +935,8 @@
     var archivoFlyer = $("s-flyer").files && $("s-flyer").files[0];
     var quitarFlyer = $("s-flyer-quitar").checked && !archivoFlyer;
     var altFlyer = $("s-flyer-alt").value.trim();
-    if ((archivoFlyer || (flyerActual && !quitarFlyer)) && altFlyer.length < 5) {
-      avisoSalida("Describe el flyer en pocas palabras (mínimo 5 letras)."); $("s-flyer-alt").focus(); return;
-    }
+    // La descripción es opcional: si la dejan vacía, se usa el nombre del evento
+    if (altFlyer.length < 5) altFlyer = ("Flyer de " + titulo).slice(0, 200);
     var anterior = flyerActual;
     var nuevo = null;
     var guardar = $("salida-guardar");
@@ -1324,7 +1352,8 @@
     var alt = $("medio-alt").value.trim();
     var esVideo = m.tipo === "video";
     if (!archivo && !(m.ruta && !esVideo)) { avisoMedio(esVideo ? "Elige un video." : "Elige una foto."); return; }
-    if (!esVideo && alt.length < 5) { avisoMedio("Describe la foto en pocas palabras (mínimo 5 letras)."); $("medio-alt").focus(); return; }
+    // La descripción es opcional: si la dejan vacía, se usa el nombre del espacio
+    if (!esVideo && alt.length < 5) alt = m.etiqueta.slice(0, 200);
     if (archivo && esVideo) {
       if (!/^video\/(mp4|webm)$/.test(archivo.type)) { avisoMedio("Usa un video MP4 o WebM."); return; }
       if (archivo.size > MAX_VIDEO) { avisoMedio("El video pesa más de 25 MB. Recórtalo o comprímelo."); return; }
@@ -1498,7 +1527,8 @@
       avisoProducto("Escribe el precio solo con números, sin centavos (ej.: 150000), o déjalo vacío."); $("p-precio").focus(); return;
     }
     if (!Number.isInteger(orden) || orden < 0 || orden > 999) { avisoProducto("El orden es un número de 0 a 999."); $("p-orden").focus(); return; }
-    if (tendraFoto && alt.length < 5) { avisoProducto("Describe la foto en pocas palabras (mínimo 5 letras)."); $("p-foto-alt").focus(); return; }
+    // La descripción es opcional: si la dejan vacía, se usa el nombre del producto
+    if (tendraFoto && alt.length < 5) alt = ("Foto de " + nombre).slice(0, 200);
     botonesProducto(false);
     avisoProducto(archivo ? "Subiendo la foto… no cierres esta ventana." : "Guardando…", true);
     var nueva = null;

@@ -13,7 +13,7 @@
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=18" defer></script>
+  <script src="/public/js/panel.js?v=19" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -155,7 +155,7 @@
       <div id="pestana-agenda" role="tabpanel" hidden>
         <p class="formulario__nota">Lo que publiques aquí sale en la portada del sitio y mueve el contador de la próxima salida. Los borradores solo los ve el equipo.</p>
         <div class="panel__acciones panel__acciones--lista">
-          <button class="boton boton--dorado" type="button" id="salida-nueva">Nueva salida</button>
+          <button class="boton boton--dorado" type="button" id="salida-nueva">Nuevo evento</button>
           <button class="boton boton--borde-oscuro" type="button" id="agenda-recargar">Actualizar lista</button>
           <label class="panel__casilla"><input type="checkbox" id="agenda-pasadas"> Ver también las salidas pasadas</label>
         </div>
@@ -173,7 +173,7 @@
             </thead>
             <tbody id="agenda-cuerpo"></tbody>
           </table>
-          <p class="panel__vacio" id="agenda-vacia" hidden>No hay salidas próximas. Usa «Nueva salida» para publicar la siguiente.</p>
+          <p class="panel__vacio" id="agenda-vacia" hidden>No hay eventos próximos. Usa «Nuevo evento» para publicar el siguiente.</p>
         </div>
       </div>
 
@@ -419,7 +419,7 @@
         <input id="medio-archivo" name="archivo" type="file">
       </div>
       <div class="campo" id="medio-alt-caja">
-        <label for="medio-alt">Describe la foto en pocas palabras</label>
+        <label for="medio-alt">Describe la foto en pocas palabras (opcional)</label>
         <input id="medio-alt" name="alt" type="text" maxlength="200" placeholder="Ej.: El grupo en la cima del páramo de Sumapaz">
         <p class="formulario__nota">Lo leen quienes no pueden ver la imagen y los buscadores.</p>
       </div>
@@ -503,7 +503,7 @@
       </div>
       <label class="panel__casilla" id="p-foto-quitar-caja" hidden><input type="checkbox" id="p-foto-quitar"> Quitar la foto actual</label>
       <div class="campo">
-        <label for="p-foto-alt">Describe la foto en pocas palabras</label>
+        <label for="p-foto-alt">Describe la foto en pocas palabras (opcional)</label>
         <input id="p-foto-alt" name="foto_alt" type="text" maxlength="200" placeholder="Ej.: Jersey oficial visto de espalda, con el escudo">
       </div>
       <label class="panel__casilla"><input type="checkbox" id="p-visible" checked> Mostrar en la tienda</label>
@@ -554,27 +554,28 @@
   <!-- ================= Crear o editar una salida ================= -->
   <dialog class="ficha" id="salida" aria-labelledby="salida-titulo-dialogo">
     <div class="ficha__encabezado">
-      <h2 id="salida-titulo-dialogo">Nueva salida</h2>
+      <h2 id="salida-titulo-dialogo">Nuevo evento</h2>
       <button class="ficha__cerrar" type="button" id="salida-cerrar" aria-label="Cerrar">×</button>
     </div>
     <form class="formulario ficha__form" id="salida-form" novalidate>
-      <div class="campo">
-        <label for="s-titulo">Nombre de la salida</label>
-        <input id="s-titulo" name="titulo" type="text" required minlength="3" maxlength="120" placeholder="Ej.: Rodada al páramo de Sumapaz">
-      </div>
-      <!-- Tipo de evento (pedido del usuario, 2026-12-11): una rodada lleva nivel, distancia, líder y el
-           recuadro «Equipo obligatorio»; un evento informativo no (panel.js esconde esos campos) -->
+      <!-- Tipo de evento, lo primero que se elige (pedido del usuario, 2026-12-11): la rodada usa la
+           plantilla de siempre (hora, punto de encuentro, nivel, distancia, líder y equipo obligatorio);
+           el evento informativo solo pide nombre, fecha (sin hora), lugar y detalles (panel.js) -->
       <div class="campo">
         <label for="s-tipo">Tipo de evento</label>
         <select id="s-tipo" name="tipo">
-          <option value="rodada">Rodada (salida en bicicleta)</option>
-          <option value="informativo">Evento informativo (sin rodada)</option>
+          <option value="rodada">Rodada</option>
+          <option value="informativo">Evento informativo</option>
         </select>
         <p class="formulario__nota" id="s-tipo-nota">La tarjeta muestra el nivel, la distancia, el líder y el equipo obligatorio.</p>
       </div>
+      <div class="campo">
+        <label for="s-titulo" id="s-titulo-rotulo">Nombre de la rodada</label>
+        <input id="s-titulo" name="titulo" type="text" required minlength="3" maxlength="120" placeholder="Ej.: Rodada al páramo de Sumapaz">
+      </div>
       <div class="campo-doble">
         <div class="campo">
-          <label for="s-fecha">Fecha y hora de salida (hora de Colombia)</label>
+          <label for="s-fecha" id="s-fecha-rotulo">Fecha y hora de salida (hora de Colombia)</label>
           <input id="s-fecha" name="fecha" type="datetime-local" required>
         </div>
         <div class="campo">
@@ -623,7 +624,7 @@
           <input id="s-flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp">
         </div>
         <div class="campo">
-          <label for="s-flyer-alt">Describe la imagen en pocas palabras</label>
+          <label for="s-flyer-alt">Describe la imagen en pocas palabras (opcional)</label>
           <input id="s-flyer-alt" name="flyer_alt" type="text" maxlength="200" placeholder="Ej.: Flyer de la rodada nocturna con hora y punto de encuentro">
         </div>
         <label class="panel__casilla" id="s-flyer-quitar-caja"><input type="checkbox" id="s-flyer-quitar"> Quitar el flyer actual</label>
