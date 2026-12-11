@@ -573,19 +573,9 @@
         <label for="s-titulo" id="s-titulo-rotulo">Nombre de la rodada</label>
         <input id="s-titulo" name="titulo" type="text" required minlength="3" maxlength="120" placeholder="Ej.: Rodada al páramo de Sumapaz">
       </div>
-      <div class="campo-doble">
-        <div class="campo">
-          <label for="s-fecha" id="s-fecha-rotulo">Fecha de salida</label>
-          <input id="s-fecha" name="fecha" type="date" required>
-        </div>
-        <div class="campo">
-          <label for="s-estado">Estado</label>
-          <select id="s-estado" name="estado">
-            <option value="publicada">Publicada (se ve en el sitio)</option>
-            <option value="borrador">Borrador (solo el equipo)</option>
-            <option value="cancelada">Cancelada (se ve como cancelada)</option>
-          </select>
-        </div>
+      <div class="campo">
+        <label for="s-fecha" id="s-fecha-rotulo">Fecha de salida</label>
+        <input id="s-fecha" name="fecha" type="date" required>
       </div>
       <!-- Hora de la rodada (pedido del usuario, 2026-12-11): empieza en 00:00 y se cambia con las
            flechas, con la rueda del mouse o escribiendo. El evento informativo no lleva hora -->
@@ -656,8 +646,18 @@
         <label class="panel__casilla" id="s-flyer-quitar-caja"><input type="checkbox" id="s-flyer-quitar"> Quitar el flyer actual</label>
         <p class="formulario__nota">Fotos de menores de edad solo con autorización escrita de sus padres o acudientes.</p>
       </fieldset>
+      <!-- El estado va al final (pedido del usuario, 2026-12-11): ahí se decide cómo queda
+           la rodada o el evento después de llenar todo -->
+      <div class="campo">
+        <label for="s-estado">Estado</label>
+        <select id="s-estado" name="estado">
+          <option value="publicada">Publicada (se ve en el sitio)</option>
+          <option value="borrador">Borrador (solo el equipo)</option>
+          <option value="cancelada">Cancelada (se ve como cancelada)</option>
+        </select>
+      </div>
       <p class="panel__aviso" id="salida-mensaje" role="status" hidden></p>
-      <button class="boton boton--dorado" type="submit" id="salida-guardar">Guardar salida</button>
+      <button class="boton boton--dorado" type="submit" id="salida-guardar">Guardar</button>
     </form>
   </dialog>
 </body>
