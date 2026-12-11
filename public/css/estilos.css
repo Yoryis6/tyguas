@@ -389,8 +389,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 
 /* ---------- 8. Agenda ---------- */
 .agenda { background: var(--hueso); }
-.agenda__lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
-.agenda__vacia { grid-column: 1 / -1; text-align: center; font-size: 1.05rem; }
+/* Tarjetas de salidas iguales a las de niveles (pedido del usuario, 2026-12-10): 4 por fila en
+   computador, centradas si hay menos; la transición suave es para cuando rotan de 4 en 4 */
+.agenda__lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; transition: opacity 0.3s; }
+.agenda__lista > .salida { flex: 0 1 calc((100% - 4.5rem) / 4); min-width: 0; }
+.agenda__lista--cambiando { opacity: 0; }
+.agenda__vacia { flex-basis: 100%; text-align: center; font-size: 1.05rem; }
+/* Botones para pasar o pausar la rotación (solo si hay más de 4 salidas) */
+.agenda__controles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.8rem; margin-top: 2rem; }
+.agenda__controles[hidden] { display: none; }
+.agenda__pagina { min-width: 5rem; text-align: center; font-weight: 700; }
 
 /* ---------- Club en Strava ---------- */
 /* Franja azul petróleo del jersey entre la agenda (hueso) y seguridad, para que se distinga;
@@ -401,20 +409,27 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .strava p:not(.antetitulo) { max-width: 620px; }
 /* Texto a la izquierda y botón a la derecha; en celular el botón baja (flex-wrap) */
 .strava__caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
-.salida { background: #fff; border-top: 4px solid var(--dorado); padding: 1.8rem; }
-.salida__fecha { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--verde-musgo); }
-.salida h3 { font-size: 1.4rem; margin-top: 0.4rem; }
-/* Flyer de la salida: completo (sin recortar el texto del flyer) sobre fondo negro */
-.salida__flyer { display: block; margin: -1.8rem -1.8rem 1.2rem; background: var(--negro); }
-.salida__flyer img { display: block; width: 100%; max-height: 380px; object-fit: contain; }
+/* Tarjeta de salida: usa las reglas de .nivel (borde fino, centrada, botón abajo); estas son
+   solo sus diferencias. Fondo blanco porque la sección de agenda es color hueso */
+.salida { background: #fff; padding: 2rem 1.5rem; }
+.salida.nivel--destacado { background: var(--negro); }
+.salida h3 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
+.salida__fecha { margin: 0.5rem 0 1rem; }
+/* La fecha empieza con el día en minúscula («sábado, …»): solo la primera letra en mayúscula */
+.salida__fecha::first-letter { text-transform: uppercase; }
+.salida__marca { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dorado); }
+.salida li { font-size: 0.95rem; overflow-wrap: anywhere; }
+.salida li strong { font-weight: 700; }
+.salida__descripcion { color: var(--verde-musgo); }
+.nivel--destacado .salida__descripcion { color: #c9ccc2; }
+/* Flyer de la salida arriba de la tarjeta, como la foto de los niveles: completo (sin recortar
+   el texto del flyer) sobre fondo negro y con el mismo alto en todas las tarjetas */
+.salida__flyer { display: block; margin: -2rem -1.5rem 1.5rem; aspect-ratio: 4 / 5; background: var(--negro); }
+.salida__flyer img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .salida--cancelada .salida__flyer img { filter: grayscale(1); }
-.salida dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 1rem 0 0; font-size: 0.95rem; }
-.salida dt { font-weight: 700; }
-.salida dd { margin: 0; }
-/* Agenda desde el panel: detalles de la salida y aviso de salida cancelada (gris y tachada) */
-.salida__descripcion { margin: 1rem 0 0; font-size: 0.95rem; }
-.salida__cancelada { display: inline-block; margin-top: 0.6rem; padding: 0.2rem 0.6rem; background: #f6dcdc; color: #7a0406; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
-.salida--cancelada { border-top-color: #b9b9b3; opacity: 0.85; }
+/* Salida cancelada: aviso rojo, gris y tachada; no lleva botón «Voy a ir» */
+.salida__cancelada { align-self: center; margin: 0 0 1rem; padding: 0.2rem 0.6rem; background: #f6dcdc; color: #7a0406; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+.salida--cancelada { opacity: 0.85; }
 .salida--cancelada h3 { text-decoration: line-through; }
 
 /* ---------- 9. Seguridad ---------- */
@@ -747,12 +762,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
   .jersey__rejilla:has(.jersey__video:not([hidden])) { grid-template-columns: 1fr; }
   .jersey__video { width: 100%; max-width: 420px; margin-inline: auto; }
   .niveles__rejilla { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; }
+  /* Agenda en tableta: 2 tarjetas por fila */
+  .agenda__lista > .salida { flex-basis: calc((100% - 1.5rem) / 2); }
   .equipo { grid-template-columns: repeat(2, 1fr); }
   .pie__rejilla { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 600px) {
   .cifras__caja { grid-template-columns: 1fr; padding: 1rem; }
+  /* Agenda en celular: una tarjeta por fila, sin pasar de 520px como las de niveles */
+  .agenda__lista > .salida { flex-basis: 100%; max-width: 520px; }
   .cifra + .cifra { border-left: 0; border-top: 1px solid #ddd; }
   .equipo { grid-template-columns: 1fr; }
   .pie__rejilla { grid-template-columns: 1fr; }

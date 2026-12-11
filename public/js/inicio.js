@@ -151,68 +151,147 @@
     return new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(texto) ? texto + ":00-05:00" : texto);
   }
 
-  function pintarAgenda(salidas) {
+  // Tarjetas de la agenda con el mismo diseño de las de «Niveles de rodada» (pedido del
+  // usuario, 2026-12-10): se ven 4 a la vez; si hay más salidas programadas, rotan solas de 4
+  // en 4 hasta mostrarlas todas y vuelven a empezar. La próxima salida va resaltada en negro.
+  var POR_PAGINA = 4;
+  var ROTAR_CADA = 8000; // milisegundos que se ve cada grupo de 4
+  var WHATSAPP_AGENDA = "573057058843"; // Pablo Mariño, responsable de contenido
+
+  function tarjetaSalida(s, destacada) {
+    var cancelada = s.estado === "cancelada";
+    var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
+    var tarjeta = document.createElement("article");
+    tarjeta.className = "nivel salida" + (destacada ? " nivel--destacado" : "") + (cancelada ? " salida--cancelada" : "");
+
+    // Flyer o foto de la salida (si la subieron en el panel); al tocarla se abre completa
+    var urlFlyer = urlMedio(s.flyer_ruta);
+    if (urlFlyer) {
+      var enlace = document.createElement("a");
+      enlace.className = "salida__flyer";
+      enlace.href = urlFlyer;
+      enlace.target = "_blank";
+      enlace.rel = "noopener";
+      var flyer = document.createElement("img");
+      flyer.src = urlFlyer;
+      flyer.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
+      flyer.loading = "lazy";
+      flyer.decoding = "async";
+      enlace.appendChild(flyer);
+      tarjeta.append(enlace);
+    }
+
+    if (destacada) {
+      var marca = document.createElement("p");
+      marca.className = "salida__marca";
+      marca.textContent = "Próxima salida";
+      tarjeta.append(marca);
+    }
+
+    var titulo = document.createElement("h3");
+    titulo.textContent = s.titulo;
+    var fecha = document.createElement("p");
+    fecha.className = "nivel__frase salida__fecha";
+    fecha.textContent = fechaTexto;
+    tarjeta.append(titulo, fecha);
+
+    if (cancelada) {
+      var aviso = document.createElement("p");
+      aviso.className = "salida__cancelada";
+      aviso.textContent = "Cancelada";
+      tarjeta.append(aviso);
+    }
+
+    var datos = document.createElement("ul");
+    [["Encuentro", s.punto_encuentro], ["Nivel", NIVELES[s.nivel] || s.nivel],
+     ["Distancia", s.distancia_km ? String(s.distancia_km).replace(".", ",") + " km" : ""], ["Líder", s.lider]]
+      .forEach(function (par) {
+        if (!par[1]) return;
+        var li = document.createElement("li");
+        var nombre = document.createElement("strong");
+        nombre.textContent = par[0] + ": ";
+        li.append(nombre, document.createTextNode(par[1]));
+        datos.append(li);
+      });
+    if (s.descripcion) {
+      var detalle = document.createElement("li");
+      detalle.className = "salida__descripcion";
+      detalle.textContent = s.descripcion;
+      datos.append(detalle);
+    }
+    tarjeta.append(datos);
+
+    // «Voy a ir»: avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
+    if (!cancelada) {
+      var voy = document.createElement("a");
+      voy.className = "boton " + (destacada ? "boton--dorado" : "boton--oscuro");
+      voy.href = "https://wa.me/" + WHATSAPP_AGENDA + "?text=" +
+        encodeURIComponent("Hola Pablo, voy a ir a la salida «" + s.titulo + "» del " + fechaTexto + ".");
+      voy.target = "_blank";
+      voy.rel = "noopener";
+      voy.textContent = "Voy a ir";
+      tarjeta.append(voy);
+    }
+    return tarjeta;
+  }
+
+  function pintarAgenda(salidas, siguiente) {
     var lista = document.getElementById("agenda-lista");
     if (!salidas.length) return; // Se queda el mensaje de «pronto publicaremos».
-    lista.replaceChildren();
-    salidas.slice(0, 6).forEach(function (s) {
-      var cancelada = s.estado === "cancelada";
-      var tarjeta = document.createElement("article");
-      tarjeta.className = "salida" + (cancelada ? " salida--cancelada" : "");
+    var tarjetas = salidas.map(function (s) { return tarjetaSalida(s, s === siguiente); });
+    var paginas = Math.ceil(tarjetas.length / POR_PAGINA);
+    var pagina = 0;
 
-      var fecha = document.createElement("p");
-      fecha.className = "salida__fecha";
-      fecha.textContent = formatoFecha.format(fechaColombia(s.fecha));
-
-      // Flyer o foto de la salida (si la subieron en el panel); al tocarla se abre completa
-      var urlFlyer = urlMedio(s.flyer_ruta);
-      if (urlFlyer) {
-        var enlace = document.createElement("a");
-        enlace.className = "salida__flyer";
-        enlace.href = urlFlyer;
-        enlace.target = "_blank";
-        enlace.rel = "noopener";
-        var flyer = document.createElement("img");
-        flyer.src = urlFlyer;
-        flyer.alt = s.flyer_alt || ("Flyer de la salida " + s.titulo);
-        flyer.loading = "lazy";
-        flyer.decoding = "async";
-        enlace.appendChild(flyer);
-        tarjeta.append(enlace);
+    function mostrar(n, conEfecto) {
+      pagina = (n + paginas) % paginas;
+      var poner = function () {
+        lista.replaceChildren.apply(lista, tarjetas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA));
+        lista.classList.remove("agenda__lista--cambiando");
+        var estado = document.getElementById("agenda-pagina");
+        if (estado) estado.textContent = (pagina + 1) + " de " + paginas;
+      };
+      if (conEfecto && !reducirMovimiento) {
+        lista.classList.add("agenda__lista--cambiando");
+        setTimeout(poner, 300);
+      } else {
+        poner();
       }
+    }
+    mostrar(0, false);
+    if (paginas < 2) return;
 
-      var titulo = document.createElement("h3");
-      titulo.textContent = s.titulo;
-      tarjeta.append(fecha, titulo);
-
-      if (cancelada) {
-        var aviso = document.createElement("p");
-        aviso.className = "salida__cancelada";
-        aviso.textContent = "Cancelada";
-        tarjeta.append(aviso);
-      }
-
-      var datos = document.createElement("dl");
-      [["Encuentro", s.punto_encuentro], ["Nivel", NIVELES[s.nivel] || s.nivel],
-       ["Distancia", s.distancia_km ? String(s.distancia_km).replace(".", ",") + " km" : ""], ["Líder", s.lider]]
-        .forEach(function (par) {
-          if (!par[1]) return;
-          var dt = document.createElement("dt");
-          dt.textContent = par[0];
-          var dd = document.createElement("dd");
-          dd.textContent = par[1];
-          datos.append(dt, dd);
-        });
-      tarjeta.append(datos);
-
-      if (s.descripcion) {
-        var detalle = document.createElement("p");
-        detalle.className = "salida__descripcion";
-        detalle.textContent = s.descripcion;
-        tarjeta.append(detalle);
-      }
-      lista.append(tarjeta);
-    });
+    // Hay más de 4 salidas: controles para pasar a mano y rotación automática
+    var controles = document.getElementById("agenda-controles");
+    var pausa = document.getElementById("agenda-pausa");
+    controles.hidden = false;
+    var reloj = null;
+    var pausadaPorPersona = reducirMovimiento; // con «reducir movimiento» no rota sola
+    function detener() { clearInterval(reloj); reloj = null; }
+    function arrancar() {
+      detener();
+      if (!pausadaPorPersona) reloj = setInterval(function () { mostrar(pagina + 1, true); }, ROTAR_CADA);
+    }
+    function pintarPausa() {
+      pausa.textContent = pausadaPorPersona ? "Reanudar" : "Pausar";
+      pausa.setAttribute("aria-pressed", pausadaPorPersona ? "true" : "false");
+    }
+    document.getElementById("agenda-anterior").addEventListener("click", function () { mostrar(pagina - 1, true); arrancar(); });
+    document.getElementById("agenda-siguiente").addEventListener("click", function () { mostrar(pagina + 1, true); arrancar(); });
+    pausa.addEventListener("click", function () { pausadaPorPersona = !pausadaPorPersona; pintarPausa(); arrancar(); });
+    // Mientras el mouse o el teclado están sobre las tarjetas, no cambian (para alcanzar a leer)
+    lista.addEventListener("mouseenter", detener);
+    lista.addEventListener("mouseleave", arrancar);
+    lista.addEventListener("focusin", detener);
+    lista.addEventListener("focusout", arrancar);
+    // En celular no hay mouse: al tocar las tarjetas, esperan 15 segundos antes de seguir rotando
+    var reanudar = null;
+    lista.addEventListener("touchstart", function () {
+      detener();
+      clearTimeout(reanudar);
+      reanudar = setTimeout(arrancar, 15000);
+    }, { passive: true });
+    pintarPausa();
+    arrancar();
   }
 
   function iniciarContador(salida) {
@@ -250,7 +329,7 @@
     if (!config.supabaseUrl || !config.supabaseClavePublica) return Promise.reject(new Error("sin-config"));
     var desde = new Date(Date.now() - 6 * 3600000).toISOString();
     return fetch(config.supabaseUrl + "/rest/v1/salidas?select=titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt" +
-      "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=12", {
+      "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=24", {
       headers: { apikey: config.supabaseClavePublica, Authorization: "Bearer " + config.supabaseClavePublica }
     }).then(function (r) {
       if (!r.ok) throw new Error("supabase-" + r.status);
@@ -271,9 +350,9 @@
       var proximas = (Array.isArray(todas) ? todas : [])
         .filter(function (s) { return s && s.titulo && s.fecha && s.estado !== "borrador" && fechaColombia(s.fecha).getTime() > ahora; })
         .sort(function (a, b) { return fechaColombia(a.fecha) - fechaColombia(b.fecha); });
-      pintarAgenda(proximas);
-      // El contador va a la próxima salida que NO esté cancelada
+      // El contador y la tarjeta resaltada van a la próxima salida que NO esté cancelada
       var siguiente = proximas.filter(function (s) { return s.estado !== "cancelada"; })[0];
+      pintarAgenda(proximas, siguiente);
       if (siguiente) iniciarContador(siguiente);
     })
     .catch(function () { /* Sin datos se quedan los mensajes de «pronto». */ });
