@@ -743,6 +743,81 @@ insert into r (prueba, resultado, detalle)
 select 'Existe el espacio para el video del jersey', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' filas'
 from public.medios where clave = 'jersey_video' and tipo = 'video';
 
+-- ===================================================== Aliados y patrocinadores (logos del pie)
+-- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
+select pg_temp.salir();
+insert into storage.objects (bucket_id, name) values
+  ('medios', 'aliados/prueba-logo.webp'), ('medios', 'aliados/prueba-oculto.png');
+
+select pg_temp.visitante();
+select pg_temp.sin_escritura('El visitante NO agrega aliados',
+  'insert into public.aliados (nombre, logo_ruta) values (''PRUEBA-ALIADO-INTRUSO'', ''aliados/prueba-logo.webp'')');
+select pg_temp.sin_escritura('El visitante NO sube logos',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''aliados/intruso.webp'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO agrega aliados',
+  'insert into public.aliados (nombre, logo_ruta) values (''PRUEBA-ALIADO-INTRUSO'', ''aliados/prueba-logo.webp'')');
+select pg_temp.sin_escritura('Una persona con sesión sin rol NO sube logos',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''aliados/intruso.webp'')');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
+select pg_temp.con_permiso('El asistente SÍ sube un logo a aliados/',
+  'insert into storage.objects (bucket_id, name) values (''medios'', ''aliados/prueba-asistente.webp'')');
+select pg_temp.debe_fallar('NO se agrega un aliado con un logo que no se subió',
+  'insert into public.aliados (nombre, logo_ruta) values (''PRUEBA-ALIADO-MAL'', ''aliados/no-existe.webp'')');
+select pg_temp.debe_fallar('NO se agrega un aliado con un logo fuera de su carpeta',
+  'insert into public.aliados (nombre, logo_ruta) values (''PRUEBA-ALIADO-MAL'', ''secciones/prueba-foto.webp'')');
+select pg_temp.debe_fallar('NO se acepta un enlace que no empiece por https://',
+  'insert into public.aliados (nombre, logo_ruta, enlace) values (''PRUEBA-ALIADO-MAL'', ''aliados/prueba-logo.webp'', ''javascript:alert(1)'')');
+select pg_temp.con_permiso('El asistente SÍ agrega un aliado',
+  'insert into public.aliados (nombre, logo_ruta, enlace) values (''PRUEBA-ALIADO'', ''aliados/prueba-logo.webp'', ''https://ejemplo.co'')');
+select pg_temp.con_permiso('El asistente SÍ agrega un aliado oculto',
+  'insert into public.aliados (nombre, logo_ruta, activo) values (''PRUEBA-ALIADO-OCULTO'', ''aliados/prueba-oculto.png'', false)');
+select pg_temp.sin_escritura('El asistente NO borra aliados',
+  'delete from public.aliados where nombre = ''PRUEBA-ALIADO''');
+select pg_temp.sin_escritura('Nadie cambia el autor de un aliado',
+  'update public.aliados set creado_por = ''00000000-0000-0000-0000-00000000c0b2'' where nombre = ''PRUEBA-ALIADO''');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El servidor pone el autor del aliado',
+  case when creado_por = '00000000-0000-0000-0000-00000000c0c3' then 'OK' else 'FALLA' end, ''
+from public.aliados where nombre = 'PRUEBA-ALIADO';
+
+select pg_temp.visitante();
+insert into r (prueba, resultado, detalle)
+select 'El visitante SÍ ve el aliado activo', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.aliados where nombre = 'PRUEBA-ALIADO';
+select pg_temp.sin_lectura('El visitante NO ve los aliados ocultos',
+  'select count(*) from public.aliados where nombre = ''PRUEBA-ALIADO-OCULTO''');
+select pg_temp.sin_lectura('El visitante NO ve quién agregó los aliados',
+  'select count(creado_por) from public.aliados');
+select pg_temp.sin_escritura('El visitante NO cambia aliados',
+  'update public.aliados set nombre = ''HACKEADO'' where nombre = ''PRUEBA-ALIADO''');
+select pg_temp.sin_escritura('El visitante NO borra aliados',
+  'delete from public.aliados where nombre = ''PRUEBA-ALIADO''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');
+select pg_temp.sin_lectura('Una persona con sesión sin rol NO ve los aliados ocultos',
+  'select count(*) from public.aliados where nombre = ''PRUEBA-ALIADO-OCULTO''');
+
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- administrador
+select pg_temp.con_permiso('El administrador SÍ borra un aliado',
+  'delete from public.aliados where nombre = ''PRUEBA-ALIADO-OCULTO''');
+
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Agregar y borrar aliados quedó en el registro',
+  case when (select count(*) from public.registro_cambios
+              where accion = 'aliado' and detalle->>'nombre' like 'PRUEBA-ALIADO%') = 3
+        and not exists (select 1 from public.aliados where nombre = 'PRUEBA-ALIADO-OCULTO')
+       then 'OK' else 'FALLA' end, '';
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;

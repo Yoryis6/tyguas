@@ -44,6 +44,8 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 7. `20261210230000_textos.sql` (textos del sitio editables desde el panel)
 8. `20261210240000_textos_directos_y_medios.sql` (textos sin aprobación, fotos y videos del sitio y flyer de cada salida; crea la carpeta «medios» en Storage)
 9. `20261210250000_video_jersey.sql` (espacio para el video del jersey, que se sube desde el panel)
+10. `20261210260000_aliados.sql` (logos de aliados y patrocinadores que corren en el pie de la portada)
+11. `20261210270000_aliados_enlace.sql` (corrige la regla del enlace de los aliados: con la anterior no se guardaba ninguno con enlace)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y

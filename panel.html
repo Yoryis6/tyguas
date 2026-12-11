@@ -9,11 +9,11 @@
   <meta name="theme-color" content="#111110">
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=28">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=29">
   <script src="/public/js/config.js?v=11" defer></script>
   <script src="/public/js/cuentas.js?v=11" defer></script>
   <script src="/public/js/excel.js?v=10" defer></script>
-  <script src="/public/js/panel.js?v=14" defer></script>
+  <script src="/public/js/panel.js?v=15" defer></script>
 </head>
 <body class="panel-cuerpo">
   <header class="cabecera">
@@ -213,6 +213,28 @@
             <tbody id="medios-cuerpo"></tbody>
           </table>
         </div>
+
+        <h2 class="panel__subtitulo">Aliados y patrocinadores</h2>
+        <p class="formulario__nota">Sus logos corren en una franja al pie de la página de inicio, encima de los derechos reservados. Usa el logo oficial de cada aliado y solo con su permiso. Los ocultos no se ven en el sitio; borrar solo lo hacen los administradores.</p>
+        <div class="panel__acciones panel__acciones--lista">
+          <button class="boton boton--dorado" type="button" id="aliado-nuevo">Agregar aliado</button>
+        </div>
+        <p class="panel__aviso" id="aliados-mensaje" role="status" hidden></p>
+        <div class="panel__tabla-caja">
+          <table class="panel__tabla">
+            <thead>
+              <tr>
+                <th scope="col">Logo</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Orden</th>
+                <th scope="col">En el sitio</th>
+                <th scope="col"><span class="oculto">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="aliados-cuerpo"></tbody>
+          </table>
+        </div>
+        <p class="panel__vacio" id="aliados-vacio" hidden>Todavía no hay aliados. Usa «Agregar aliado» para poner el primero.</p>
       </div>
 
       <!-- ----- Equipo (solo administradores) ----- -->
@@ -374,6 +396,41 @@
       <div class="panel__acciones">
         <button class="boton boton--dorado" type="submit" id="medio-guardar">Subir y poner en el sitio</button>
         <button class="boton boton--borde-oscuro" type="button" id="medio-quitar">Quitar del sitio</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Agregar o editar un aliado o patrocinador ================= -->
+  <dialog class="ficha" id="aliado" aria-labelledby="aliado-titulo">
+    <div class="ficha__encabezado">
+      <h2 id="aliado-titulo">Nuevo aliado</h2>
+      <button class="ficha__cerrar" type="button" id="aliado-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <form class="formulario ficha__form" id="aliado-form" novalidate>
+      <div class="campo">
+        <label for="a-nombre">Nombre del aliado o patrocinador</label>
+        <input id="a-nombre" name="nombre" type="text" required minlength="2" maxlength="80" placeholder="Ej.: Taller El Pedal">
+      </div>
+      <div class="medio__vista medio__vista--logo" id="aliado-vista"></div>
+      <div class="campo">
+        <label for="a-logo" id="a-logo-etiqueta">Logo (PNG con fondo transparente, JPG o WebP)</label>
+        <input id="a-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+      </div>
+      <div class="campo-doble">
+        <div class="campo">
+          <label for="a-enlace">Página web o red social (opcional)</label>
+          <input id="a-enlace" name="enlace" type="url" maxlength="300" placeholder="https://…">
+        </div>
+        <div class="campo">
+          <label for="a-orden">Orden en la franja (0 va primero)</label>
+          <input id="a-orden" name="orden" type="number" min="0" max="999" step="1" value="0">
+        </div>
+      </div>
+      <label class="panel__casilla"><input type="checkbox" id="a-activo" checked> Mostrar en el sitio</label>
+      <p class="panel__aviso" id="aliado-mensaje" role="status" hidden></p>
+      <div class="panel__acciones">
+        <button class="boton boton--dorado" type="submit" id="aliado-guardar">Guardar</button>
+        <button class="boton boton--borde-oscuro solo-admin" type="button" id="aliado-borrar">Borrar</button>
       </div>
     </form>
   </dialog>

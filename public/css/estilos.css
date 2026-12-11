@@ -697,6 +697,9 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .medio__vista img,
 .medio__vista video { max-width: 100%; max-height: 260px; margin-inline: auto; }
 .medio__vista .formulario__nota { margin: 0; }
+/* Logo de un aliado en el panel: pequeño en la tabla y sobre fondo claro en la ventana de edición */
+.aliado__miniatura { display: block; max-width: 110px; max-height: 44px; width: auto; height: auto; object-fit: contain; }
+.medio__vista--logo img { max-height: 120px; }
 /* Grupo del flyer dentro del formulario de la salida, separado con una línea fina */
 .salida__flyer-campos { border: 0; border-top: 1px solid #e1e3da; padding: 1rem 0 0; margin: 1rem 0; }
 .salida__flyer-campos legend { font-weight: 700; padding: 0; }
@@ -773,6 +776,47 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .pie a { text-decoration: none; }
 .pie a:hover { color: var(--dorado); }
 .pie__final { text-align: center; margin: 3.5rem 0 0; padding-top: 1.5rem; border-top: 1px solid #222; font-size: 0.85rem; }
+
+/* ---------- Franja de aliados y patrocinadores (encima de los derechos reservados) ---------- */
+/* Separación con las columnas del pie; los derechos reservados quedan justo debajo */
+.aliados-franja { margin-top: 3rem; }
+.aliados-franja + .pie__final { margin-top: 0; border-top: 0; }
+/* Título pequeño en dorado, como las etiquetas de las secciones, para no competir con los logos */
+.pie .aliados-franja__titulo { text-align: center; color: var(--dorado); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; margin: 0 0 1rem; }
+/* Ventana de la cinta, transparente y sin líneas (pedido del usuario): corta lo que sobra y desvanece los
+   bordes para que los logos entren y salgan suaves; el relleno deja espacio para que floten sin cortarse */
+.aliados-franja__ventana { overflow: hidden; padding: 1.4rem 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+/* La cinta: todos los logos en una fila que avanza media vuelta y vuelve a empezar (la segunda mitad es copia de la primera) */
+.aliados-franja__cinta { display: flex; width: max-content; list-style: none; margin: 0; padding: 0; animation: aliados-correr var(--duracion, 30s) linear infinite; }
+/* Se detiene con el mouse encima o al llegar con el teclado, para poder hacer clic en un logo */
+.aliados-franja__ventana:hover .aliados-franja__cinta,
+.aliados-franja__ventana:focus-within .aliados-franja__cinta { animation-play-state: paused; }
+/* El espacio va a la derecha de cada logo (no con gap) para que la media vuelta calce exacta */
+.aliados-franja__item { flex: none; padding-right: 2.2rem; }
+/* Cada logo suelto, sin fondo (pedido del usuario: «que se vean los logos como flotando»); sube y baja
+   despacio, y cada uno a destiempo del vecino para que no se muevan todos iguales */
+.aliados-franja__logo { display: flex; align-items: center; justify-content: center; height: 72px; min-width: 110px; padding: 0 0.4rem; border-radius: 8px; animation: aliados-flotar 4.5s ease-in-out infinite; }
+.aliados-franja__item:nth-child(3n + 2) .aliados-franja__logo { animation-delay: -1.5s; }
+.aliados-franja__item:nth-child(3n) .aliados-franja__logo { animation-delay: -3s; }
+/* Todos los logos a la misma altura, sin deformarse; la sombra debajo da la sensación de que flotan */
+.aliados-franja__logo img { display: block; width: auto; height: auto; max-height: 60px; max-width: 170px; object-fit: contain; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.25)); transition: transform 0.25s ease; }
+/* Al pasar por un logo con enlace se agranda un poco y muestra un contorno dorado */
+.pie a.aliados-franja__logo:hover img,
+.pie a.aliados-franja__logo:focus-visible img { transform: scale(1.08); }
+.pie a.aliados-franja__logo:focus-visible { outline: 2px solid var(--dorado); outline-offset: 4px; }
+@keyframes aliados-correr { to { transform: translateX(-50%); } }
+@keyframes aliados-flotar { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
+/* Con «reducir movimiento»: logos quietos, centrados y en varias filas si no caben */
+.aliados-franja--quieta .aliados-franja__cinta { animation: none; width: auto; flex-wrap: wrap; justify-content: center; row-gap: 1rem; }
+.aliados-franja--quieta .aliados-franja__item { padding: 0 1.1rem; }
+.aliados-franja--quieta .aliados-franja__ventana { -webkit-mask-image: none; mask-image: none; }
+.aliados-franja--quieta .aliados-franja__logo { animation: none; }
+/* En celular, logos un poco más pequeños y más juntos para que se vean varios a la vez */
+@media (max-width: 600px) {
+  .aliados-franja__logo { height: 58px; min-width: 90px; }
+  .aliados-franja__logo img { max-height: 46px; max-width: 130px; }
+  .aliados-franja__item { padding-right: 1.4rem; }
+}
 
 /* Botón cuadrado para volver arriba; aparece al bajar */
 .subir {

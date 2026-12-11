@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=28">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=29">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=27" defer></script>
+  <script src="/public/js/inicio.js?v=28" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -388,6 +388,13 @@
         <p data-texto="aliados_texto">¿Tienes un taller, tienda o marca y quieres apoyar a TYGUAS? Escríbenos y te contamos cómo ser aliado.</p>
       </div>
     </div>
+    <!-- Franja de logos de aliados y patrocinadores (se llena desde /panel → Textos y fotos) -->
+    <section class="aliados-franja" id="aliados-franja" aria-labelledby="aliados-franja-titulo" hidden>
+      <h2 class="aliados-franja__titulo" id="aliados-franja-titulo">Aliados y patrocinadores</h2>
+      <div class="aliados-franja__ventana">
+        <ul class="aliados-franja__cinta" id="aliados-cinta"></ul>
+      </div>
+    </section>
     <p class="pie__final">© <span id="anio">2026</span> TYGUAS del Páramo Colombia · <a href="/privacidad">Política de tratamiento de datos</a> · Sitio desarrollado por Infinity Systems</p>
   </footer>
 

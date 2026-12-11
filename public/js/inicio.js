@@ -685,6 +685,101 @@
     el.appendChild(cerrar);
   }
 
+  // ---------- Franja de aliados y patrocinadores (pie de la portada) ----------
+  // Los logos corren sin parar de derecha a izquierda, como las letras de las noticias. La lista
+  // se repite hasta llenar el ancho y luego se duplica: la cinta avanza media vuelta y vuelve a
+  // empezar sin que se note el salto. Se detiene con el mouse encima o al recorrerla con el
+  // teclado; con «reducir movimiento» los logos quedan quietos y centrados. Sin aliados, no se ve.
+  var RUTA_LOGO = /^aliados\/[a-z0-9_-]{3,80}\.(webp|jpg|jpeg|png)$/;
+  var franjaAliados = document.getElementById("aliados-franja");
+
+  function logoAliado(a, copia) {
+    var config = window.TYGUAS_CONFIG || {};
+    var li = document.createElement("li");
+    li.className = "aliados-franja__item";
+    var enlace = typeof a.enlace === "string" && /^https:\/\/[^\s<>"]{4,300}$/.test(a.enlace);
+    var caja = document.createElement(enlace ? "a" : "span");
+    caja.className = "aliados-franja__logo";
+    if (enlace) {
+      caja.href = a.enlace;
+      caja.target = "_blank";
+      caja.rel = "noopener";
+      caja.title = a.nombre;
+    }
+    var img = document.createElement("img");
+    img.src = config.supabaseUrl + "/storage/v1/object/public/medios/" + a.logo_ruta;
+    img.alt = a.nombre;
+    img.decoding = "async";
+    caja.appendChild(img);
+    li.appendChild(caja);
+    if (copia) {
+      // Las copias son solo para que la cinta no se corte: los lectores de pantalla y el
+      // teclado pasan por cada aliado una sola vez
+      li.setAttribute("aria-hidden", "true");
+      if (enlace) caja.tabIndex = -1;
+    }
+    return li;
+  }
+
+  function armarFranja(lista) {
+    var ventana = franjaAliados.querySelector(".aliados-franja__ventana");
+    var cinta = document.getElementById("aliados-cinta");
+    cinta.replaceChildren();
+    lista.forEach(function (a) { cinta.appendChild(logoAliado(a, false)); });
+    if (reducirMovimiento) { franjaAliados.classList.add("aliados-franja--quieta"); return; }
+    // Repetir la lista hasta cubrir el ancho de la ventana, y después duplicar todo
+    var anchoLista = cinta.scrollWidth || 1;
+    var vueltas = Math.max(1, Math.ceil(ventana.clientWidth / anchoLista));
+    for (var v = 1; v < vueltas * 2; v++) {
+      lista.forEach(function (a) { cinta.appendChild(logoAliado(a, true)); });
+    }
+    // Velocidad pareja (unos 45 píxeles por segundo) sin importar cuántos aliados haya
+    var mitad = cinta.scrollWidth / 2;
+    cinta.style.setProperty("--duracion", Math.max(12, Math.round(mitad / 45)) + "s");
+  }
+
+  function esperarLogos(cinta) {
+    return Promise.all(Array.prototype.map.call(cinta.querySelectorAll("img"), function (img) {
+      return img.complete ? Promise.resolve() : new Promise(function (listo) {
+        img.addEventListener("load", listo, { once: true });
+        img.addEventListener("error", listo, { once: true });
+      });
+    }));
+  }
+
+  if (franjaAliados) {
+    var configAliados = window.TYGUAS_CONFIG || {};
+    if (configAliados.supabaseUrl && configAliados.supabaseClavePublica) {
+      fetch(configAliados.supabaseUrl + "/rest/v1/aliados?select=nombre,logo_ruta,enlace&order=orden.asc,nombre.asc", {
+        headers: { apikey: configAliados.supabaseClavePublica, Authorization: "Bearer " + configAliados.supabaseClavePublica }
+      })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (filas) {
+          var lista = (Array.isArray(filas) ? filas : []).filter(function (a) {
+            return a && typeof a.nombre === "string" && RUTA_LOGO.test(a.logo_ruta || "");
+          });
+          if (!lista.length) return;
+          franjaAliados.hidden = false;
+          var cinta = document.getElementById("aliados-cinta");
+          // Primero se pinta una vez para medir el ancho real de los logos ya cargados
+          lista.forEach(function (a) { cinta.appendChild(logoAliado(a, false)); });
+          esperarLogos(cinta).then(function () {
+            armarFranja(lista);
+            if (reducirMovimiento) return;
+            var anchoAntes = window.innerWidth;
+            var espera = null;
+            window.addEventListener("resize", function () {
+              if (window.innerWidth === anchoAntes) return; // en celular la barra del navegador cambia el alto
+              anchoAntes = window.innerWidth;
+              clearTimeout(espera);
+              espera = setTimeout(function () { armarFranja(lista); }, 300);
+            });
+          });
+        })
+        .catch(function () { /* Sin conexión la franja no se muestra. */ });
+    }
+  }
+
   if (document.querySelector("[data-medio]")) {
     var configMedios = window.TYGUAS_CONFIG || {};
     if (configMedios.supabaseUrl && configMedios.supabaseClavePublica) {

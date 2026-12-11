@@ -995,6 +995,7 @@
         medios = res[1] || [];
         pintarTextos();
         pintarMedios();
+        return cargarAliados();
       })
       .catch(function (err) {
         if (err && err.message === "sin-sesion") { manejarError(err); return; }
@@ -1340,6 +1341,148 @@
         avisoMedio(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
       })
       .then(function () { botonesMedio(true); });
+  });
+
+  // =================================================== Aliados y patrocinadores (franja de logos del pie)
+  var aliados = [];
+  var aliadoActual = null;
+  var dialogoAliado = $("aliado");
+
+  function avisoAliados(texto, ok) {
+    var aviso = $("aliados-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = !texto;
+  }
+
+  // Se carga aparte: si la tabla todavía no existe en Supabase, lo demás de la pestaña sigue funcionando
+  function cargarAliados() {
+    return api("aliados?select=id,nombre,logo_ruta,enlace,orden,activo&order=orden.asc,nombre.asc")
+      .then(function (filas) { aliados = filas || []; pintarAliados(); })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { manejarError(err); return; }
+        aliados = [];
+        pintarAliados();
+        avisoAliados("No se pudieron cargar los aliados. Si es la primera vez, falta aplicar la migración de aliados en Supabase.");
+      });
+  }
+
+  function pintarAliados() {
+    var cuerpo = $("aliados-cuerpo");
+    cuerpo.replaceChildren();
+    $("aliados-vacio").hidden = aliados.length > 0;
+    aliados.forEach(function (a) {
+      var tr = document.createElement("tr");
+      var celdaLogo = document.createElement("td");
+      var img = document.createElement("img");
+      img.className = "aliado__miniatura";
+      img.src = urlPublica(a.logo_ruta);
+      img.alt = "Logo de " + a.nombre;
+      img.loading = "lazy";
+      celdaLogo.appendChild(img);
+      tr.appendChild(celdaLogo);
+      tr.appendChild(td(a.nombre));
+      tr.appendChild(td(String(a.orden)));
+      tr.appendChild(a.activo ? chipTexto("aprobado", "Se ve") : chipTexto("inactivo", "Oculto"));
+      var acciones = document.createElement("td");
+      acciones.appendChild(boton("Editar", "boton--borde-oscuro", function () { abrirAliado(a); }, "Editar " + a.nombre));
+      tr.appendChild(acciones);
+      cuerpo.appendChild(tr);
+    });
+  }
+
+  function avisoAliado(texto, ok) {
+    var aviso = $("aliado-mensaje");
+    aviso.className = "panel__aviso" + (ok ? " panel__aviso--ok" : "");
+    aviso.textContent = texto;
+    aviso.hidden = false;
+  }
+
+  function abrirAliado(a) {
+    aliadoActual = a;
+    $("aliado-form").reset();
+    $("aliado-titulo").textContent = a ? "Editar aliado" : "Nuevo aliado";
+    $("aliado-mensaje").hidden = true;
+    $("a-nombre").value = a ? a.nombre : "";
+    $("a-enlace").value = a && a.enlace ? a.enlace : "";
+    $("a-orden").value = a ? a.orden : (aliados.length ? Math.min(999, Math.max.apply(null, aliados.map(function (x) { return x.orden; })) + 1) : 0);
+    $("a-activo").checked = a ? a.activo : true;
+    $("a-logo-etiqueta").textContent = a ? "Cambiar el logo (déjalo vacío para conservar el actual)" : "Logo (PNG con fondo transparente, JPG o WebP)";
+    $("aliado-borrar").hidden = !a || !esAdmin();
+    vistaPrevia($("aliado-vista"), a ? urlPublica(a.logo_ruta) : "", false, a ? "Logo de " + a.nombre : "");
+    dialogoAliado.showModal();
+    $("a-nombre").focus();
+  }
+
+  function botonesAliado(activos) {
+    $("aliado-guardar").disabled = !activos;
+    $("aliado-borrar").disabled = !activos;
+  }
+
+  $("aliado-nuevo").addEventListener("click", function () { abrirAliado(null); });
+  $("aliado-cerrar").addEventListener("click", function () { dialogoAliado.close(); });
+
+  $("a-logo").addEventListener("change", function () {
+    var archivo = this.files && this.files[0];
+    if (archivo) vistaPrevia($("aliado-vista"), URL.createObjectURL(archivo), false, "");
+  });
+
+  $("aliado-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var a = aliadoActual;
+    var nombre = $("a-nombre").value.trim();
+    var enlace = $("a-enlace").value.trim();
+    var orden = Number($("a-orden").value);
+    var archivo = $("a-logo").files && $("a-logo").files[0];
+    if (nombre.length < 2) { avisoAliado("Escribe el nombre del aliado."); $("a-nombre").focus(); return; }
+    if (enlace && !/^https:\/\/[^\s<>"]{4,292}$/.test(enlace)) {
+      avisoAliado("El enlace debe empezar por https:// (cópialo de la barra de direcciones)."); $("a-enlace").focus(); return;
+    }
+    if (!Number.isInteger(orden) || orden < 0 || orden > 999) { avisoAliado("El orden es un número de 0 a 999."); $("a-orden").focus(); return; }
+    if (!a && !archivo) { avisoAliado("Elige el logo del aliado."); $("a-logo").focus(); return; }
+    botonesAliado(false);
+    avisoAliado(archivo ? "Subiendo el logo… no cierres esta ventana." : "Guardando…", true);
+    var nueva = null;
+    var preparar = !archivo ? Promise.resolve(a.logo_ruta)
+      : achicarFoto(archivo, 600).then(function (listo) {
+        nueva = nombreArchivo("aliados", "logo", listo.extension);
+        return subirArchivo(nueva, listo.blob);
+      });
+    preparar
+      .then(function (ruta) {
+        var datos = { nombre: nombre, logo_ruta: ruta, enlace: enlace || null, orden: orden, activo: $("a-activo").checked };
+        return a ? api("aliados?id=eq." + a.id, { metodo: "PATCH", cuerpo: datos })
+          : api("aliados", { metodo: "POST", cuerpo: datos });
+      })
+      .then(function () {
+        if (nueva && a && a.logo_ruta !== nueva) borrarArchivo(a.logo_ruta); // el logo anterior ya no se usa
+        dialogoAliado.close();
+        return cargarAliados().then(function () { avisoAliados("Listo: ya se ve en el sitio (recarga la página de inicio).", true); });
+      })
+      .catch(function (err) {
+        if (nueva) borrarArchivo(nueva); // no dejar archivos sueltos si algo falló
+        if (err && err.message === "sin-sesion") { dialogoAliado.close(); manejarError(err); return; }
+        avisoAliado(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesAliado(true); });
+  });
+
+  $("aliado-borrar").addEventListener("click", function () {
+    var a = aliadoActual;
+    if (!a || !esAdmin()) return;
+    if (!window.confirm("¿Borrar a «" + a.nombre + "» de los aliados? Si solo quieres que no se vea por un tiempo, mejor desmarca «Mostrar en el sitio».")) return;
+    botonesAliado(false);
+    api("aliados?id=eq." + a.id, { metodo: "DELETE" })
+      .then(function () {
+        borrarArchivo(a.logo_ruta);
+        dialogoAliado.close();
+        return cargarAliados().then(function () { avisoAliados("Aliado borrado.", true); });
+      })
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") { dialogoAliado.close(); manejarError(err); return; }
+        avisoAliado(err && err.paraPersona ? err.message : "No hay conexión en este momento. Intenta de nuevo.");
+      })
+      .then(function () { botonesAliado(true); });
   });
 
   // =================================================== Descarga en Excel (solo administradores)
