@@ -284,6 +284,13 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .jersey__rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .jersey__imagen { position: relative; }
 .jersey__imagen img { width: 100%; }
+/* Con video del jersey (subido desde el panel): tres columnas, jersey a un lado, texto en el
+   centro y el video al otro lado (pedido del usuario, 2026-12-10). :has() detecta si el video
+   está puesto; sin video la sección sigue en dos columnas. */
+.jersey__rejilla:has(.jersey__video:not([hidden])) { grid-template-columns: 1fr 1fr 1fr; gap: clamp(1.5rem, 3vw, 3rem); }
+.jersey__rejilla:has(.jersey__video:not([hidden])) .jersey__video { order: 3; }
+/* El video vertical de celular se ve completo, con esquinas como las fotos */
+.jersey__video video { display: block; width: 100%; max-height: 80vh; object-fit: contain; background: var(--negro); border-radius: 4px; }
 
 /* Punto «+» con anillo que late, como los puntos de la plantilla */
 .punto {
@@ -705,6 +712,9 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
   .nosotros__rejilla,
   .unete__rejilla { grid-template-columns: 1fr; }
   .jersey__imagen { max-width: 520px; margin-inline: auto; }
+  /* En celular todo va en una columna: jersey, texto y debajo el video */
+  .jersey__rejilla:has(.jersey__video:not([hidden])) { grid-template-columns: 1fr; }
+  .jersey__video { width: 100%; max-width: 420px; margin-inline: auto; }
   .niveles__rejilla { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; }
   .equipo { grid-template-columns: repeat(2, 1fr); }
   .pie__rejilla { grid-template-columns: 1fr 1fr; }

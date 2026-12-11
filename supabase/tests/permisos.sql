@@ -715,6 +715,8 @@ select pg_temp.salir();
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0c3');      -- asistente
 select pg_temp.con_permiso('El asistente SÍ quita una foto del sitio',
   'select public.quitar_medio(''nosotros_foto'')');
+select pg_temp.debe_fallar('En el espacio del video del jersey NO se pone una foto',
+  'select public.guardar_medio(''jersey_video'', ''secciones/prueba-foto.webp'', ''PRUEBA foto'')');
 select pg_temp.debe_fallar('NO se guarda una salida con un flyer que no se subió',
   'insert into public.salidas (titulo, fecha, flyer_ruta, flyer_alt) values (''PRUEBA-FLYER-MAL'', now() + interval ''6 days'', ''salidas/no-existe.webp'', ''PRUEBA'')');
 select pg_temp.debe_fallar('NO se guarda una salida con un flyer fuera de su carpeta',
@@ -736,6 +738,10 @@ select 'Poner y quitar la foto quedó en el registro y la foto ya no está',
               where accion = 'medio' and detalle->>'clave' = 'nosotros_foto'
                 and usuario_id = '00000000-0000-0000-0000-00000000c0c3') = 2
        then 'OK' else 'FALLA' end, '';
+
+insert into r (prueba, resultado, detalle)
+select 'Existe el espacio para el video del jersey', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' filas'
+from public.medios where clave = 'jersey_video' and tipo = 'video';
 
 -- ===================================================== Resultado
 select pg_temp.salir();

@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=13">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=14">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=13" defer></script>
+  <script src="/public/js/inicio.js?v=14" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -62,15 +62,10 @@
         <div class="portada__capa" data-medio="portada_video" hidden></div>
       </div>
       <div class="portada__contenido">
-        <div class="carrusel" id="carrusel" role="group" aria-roledescription="carrusel" aria-label="Imágenes de TYGUAS">
+        <!-- Solo el escudo (pedido del usuario, 2026-12-10); el jersey tiene su propia sección -->
+        <div class="carrusel" id="carrusel">
           <figure class="carrusel__item es-activo">
             <img src="/public/img/escudo.webp" alt="Escudo oficial de TYGUAS del Páramo Colombia: águila sobre el páramo, manubrio y bandera de Colombia" width="560" height="643">
-          </figure>
-          <figure class="carrusel__item">
-            <img src="/public/img/jersey-espalda.webp" alt="Jersey oficial de TYGUAS del Páramo Colombia visto de espalda" width="620" height="812" loading="lazy">
-          </figure>
-          <figure class="carrusel__item">
-            <img src="/public/img/aguila.webp" alt="Águila de páramo, símbolo de TYGUAS" width="420" height="781" loading="lazy">
           </figure>
         </div>
         <h1 class="portada__titulo" id="portada-titulo">TYGUAS <span>del Páramo Colombia</span></h1>
@@ -141,6 +136,9 @@
           <button class="punto" type="button" style="--x: 51%; --y: 76%;" aria-expanded="false" aria-controls="punto-4"><span class="oculto">Bolsillo trasero</span></button>
           <div class="punto__info" id="punto-4" role="tooltip" style="--x: 51%; --y: 76%;" hidden><strong>Bolsillo:</strong> palmas de cera y un camino de montaña, paisaje colombiano.</div>
         </div>
+        <!-- Video del jersey: lo suben los líderes en /panel → Textos y fotos («Video del jersey»,
+             clave jersey_video en la tabla «medios»). Sin video, la sección queda en dos columnas. -->
+        <div class="jersey__video aparecer" data-medio="jersey_video" data-medio-controles hidden></div>
         <div class="jersey__texto aparecer">
           <p class="antetitulo">Indumentaria oficial</p>
           <h2 class="titulo-grande" id="jersey-titulo">El jersey de la familia</h2>

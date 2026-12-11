@@ -371,7 +371,15 @@
       video.loop = true;
       video.playsInline = true;
       video.preload = "metadata";
-      video.setAttribute("aria-hidden", "true");
+      // Con data-medio-controles (video del jersey) el video se ve con sus botones para
+      // pausar o activar el sonido; los de fondo (portada) son decoración y van sin botones.
+      var conControles = el.hasAttribute("data-medio-controles");
+      if (conControles) {
+        video.controls = true;
+        video.setAttribute("aria-label", alt || "Video del jersey oficial de TYGUAS");
+      } else {
+        video.setAttribute("aria-hidden", "true");
+      }
       video.src = url;
       // Con «reducir movimiento» el video no arranca solo (queda la foto de fondo, si hay)
       if (!reducirMovimiento) {
@@ -379,7 +387,8 @@
         video.addEventListener("canplay", function () { video.play().catch(function () {}); }, { once: true });
       }
       el.appendChild(video);
-      if (reducirMovimiento) return; // no se muestra el video quieto encima de la foto
+      // De fondo no se muestra el video quieto encima de la foto; con botones sí (se le da play)
+      if (reducirMovimiento && !conControles) return;
     } else {
       var img = document.createElement("img");
       img.src = url;
