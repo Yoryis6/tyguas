@@ -370,6 +370,16 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .agenda { background: var(--hueso); }
 .agenda__lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
 .agenda__vacia { grid-column: 1 / -1; text-align: center; font-size: 1.05rem; }
+
+/* ---------- Club en Strava ---------- */
+/* Franja azul petróleo del jersey entre la agenda (hueso) y seguridad, para que se distinga;
+   el texto en blanco y el antetítulo dorado se leen bien sobre ese azul */
+.strava { padding: clamp(3rem, 7vw, 5rem) 0; background: linear-gradient(120deg, var(--j-petroleo), var(--j-azul)); color: #fff; }
+.strava .antetitulo { color: var(--dorado); }
+.strava .titulo-grande { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: 0.8rem; }
+.strava p:not(.antetitulo) { max-width: 620px; }
+/* Texto a la izquierda y botón a la derecha; en celular el botón baja (flex-wrap) */
+.strava__caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
 .salida { background: #fff; border-top: 4px solid var(--dorado); padding: 1.8rem; }
 .salida__fecha { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--verde-musgo); }
 .salida h3 { font-size: 1.4rem; margin-top: 0.4rem; }
