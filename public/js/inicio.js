@@ -228,7 +228,8 @@
       // Permiso para leer los colores del flyer (Supabase lo da) y pintar la tarjeta con su color
       fondo.crossOrigin = "anonymous";
       foto.crossOrigin = "anonymous";
-      foto.addEventListener("load", function () { colorDeFoto(foto, articulo); });
+      // La próxima salida se queda negra; las demás toman el color de su flyer
+      if (!destacada) foto.addEventListener("load", function () { colorDeFoto(foto, articulo); });
       marco.href = urlFlyer;
       marco.target = "_blank";
       marco.rel = "noopener";
