@@ -744,7 +744,20 @@
   var NIVEL_SALIDA = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
   var ESTADO_SALIDA = { publicada: "Publicada", borrador: "Borrador", cancelada: "Cancelada" };
   var CLASE_ESTADO_SALIDA = { publicada: "aprobado", borrador: "pendiente", cancelada: "rechazado" };
-  var COLUMNAS_SALIDA = "id,titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
+  var COLUMNAS_SALIDA = "id,titulo,fecha,tipo,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
+  // Mientras no se aplique la migración 20261211130000_agenda_tipo.sql, la columna «tipo» no existe:
+  // la lista se pide sin ella para que la agenda del panel siga funcionando
+  var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA.replace(",tipo", "");
+
+  // Rodada o evento informativo: el informativo no lleva nivel, distancia ni líder
+  function ajustarTipoSalida() {
+    var informativo = $("s-tipo").value === "informativo";
+    formSalida.querySelectorAll("[data-solo-rodada]").forEach(function (caja) { caja.hidden = informativo; });
+    $("s-encuentro-rotulo").textContent = informativo ? "Lugar del evento" : "Punto de encuentro";
+    $("s-tipo-nota").textContent = informativo
+      ? "Solo informa: la tarjeta no muestra nivel, distancia, líder ni el equipo obligatorio."
+      : "La tarjeta muestra el nivel, la distancia, el líder y el equipo obligatorio.";
+  }
   var flyerActual = null; // ruta del flyer de la salida que se está editando
 
   // De la fecha guardada (con zona) al formato del campo «datetime-local», en hora de Colombia
@@ -776,6 +789,10 @@
       ruta += "&fecha=gte." + encodeURIComponent(new Date(Date.now() - 12 * 3600000).toISOString());
     }
     return api(ruta)
+      .catch(function (err) {
+        if (err && err.message === "sin-sesion") throw err;
+        return api(ruta.replace(COLUMNAS_SALIDA, COLUMNAS_SALIDA_SIN_TIPO));
+      })
       .then(function (filas) { salidas = filas || []; pintarAgendaPanel(); })
       .catch(function (err) {
         if (err && err.message === "sin-sesion") { manejarError(err); return; }
@@ -791,7 +808,7 @@
       var tr = document.createElement("tr");
       tr.appendChild(td(formatoFechaHora.format(new Date(s.fecha))));
       tr.appendChild(td(s.titulo));
-      tr.appendChild(td(NIVEL_SALIDA[s.nivel] || "—"));
+      tr.appendChild(td(s.tipo === "informativo" ? "Informativo" : (NIVEL_SALIDA[s.nivel] || "—")));
       var celdaEstado = document.createElement("td");
       var chip = document.createElement("span");
       chip.className = "estado estado--" + (CLASE_ESTADO_SALIDA[s.estado] || "inactivo");
@@ -825,6 +842,7 @@
       el.titulo.value = s.titulo || "";
       el.fecha.value = aCampoFecha(s.fecha);
       el.estado.value = s.estado;
+      el.tipo.value = s.tipo === "informativo" ? "informativo" : "rodada";
       el.punto_encuentro.value = s.punto_encuentro || "";
       el.nivel.value = s.nivel || "";
       el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
@@ -833,6 +851,7 @@
     }
     // Para una salida nueva, no se puede elegir una fecha que ya pasó
     el.fecha.min = s ? "" : aCampoFecha(new Date().toISOString());
+    ajustarTipoSalida();
     dialogoSalida.showModal();
     el.titulo.focus();
   }
@@ -845,6 +864,7 @@
   }
 
   $("salida-nueva").addEventListener("click", function () { abrirSalida(null); });
+  $("s-tipo").addEventListener("change", ajustarTipoSalida);
   // Vista previa del flyer elegido antes de guardar
   $("s-flyer").addEventListener("change", function () {
     var archivo = this.files && this.files[0];
@@ -866,6 +886,8 @@
     if (salidaActual === null && new Date(fecha).getTime() < Date.now()) {
       avisoSalida("Esa fecha ya pasó. Elige una fecha futura."); el.fecha.focus(); return;
     }
+    var informativo = el.tipo.value === "informativo";
+    if (informativo) distancia = ""; // el evento informativo no lleva distancia
     if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
       avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
     }
@@ -873,10 +895,11 @@
       titulo: titulo,
       fecha: fecha,
       estado: el.estado.value,
+      tipo: informativo ? "informativo" : "rodada",
       punto_encuentro: el.punto_encuentro.value.trim() || null,
-      nivel: el.nivel.value || null,
+      nivel: informativo ? null : (el.nivel.value || null),
       distancia_km: distancia ? Number(distancia) : null,
-      lider: el.lider.value.trim() || null,
+      lider: informativo ? null : (el.lider.value.trim() || null),
       descripcion: el.descripcion.value.trim() || null
     };
     // Flyer: uno nuevo (se achica y se sube antes de guardar), quitar el actual o dejarlo igual
@@ -901,9 +924,18 @@
       if (nuevo) { datos.flyer_ruta = nuevo; datos.flyer_alt = altFlyer; }
       else if (quitarFlyer) { datos.flyer_ruta = null; datos.flyer_alt = null; }
       else if (flyerActual) { datos.flyer_alt = altFlyer; }
-      return salidaActual === null
-        ? api("salidas", { metodo: "POST", cuerpo: datos })
-        : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: datos });
+      var enviar = function (cuerpo) {
+        return salidaActual === null
+          ? api("salidas", { metodo: "POST", cuerpo: cuerpo })
+          : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: cuerpo });
+      };
+      return enviar(datos).catch(function (err) {
+        // Sin la migración del tipo, una rodada se guarda igual sin ese dato (antes todo era rodada)
+        if (!err || err.message === "sin-sesion" || datos.tipo !== "rodada") throw err;
+        var sinTipo = Object.assign({}, datos);
+        delete sinTipo.tipo;
+        return enviar(sinTipo);
+      });
     });
     pedido
       .then(function () {

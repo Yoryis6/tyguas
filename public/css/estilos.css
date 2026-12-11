@@ -562,6 +562,9 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .campo { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
 /* Dos campos lado a lado en computador; uno debajo del otro en celular (ver @media 600px) */
 .campo-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+/* Campos que solo aplican a las rodadas: se esconden en un evento informativo (panel de la agenda) */
+.campo[hidden],
+.campo-doble[hidden] { display: none; }
 .campo label { font-weight: 600; font-size: 0.92rem; }
 .campo small { font-size: 0.8rem; color: #4a4a46; }
 .opcional { font-weight: 400; color: #5b5b56; }

@@ -561,11 +561,23 @@ select pg_temp.sin_escritura('El asistente NO borra salidas (solo las cancela)',
   'delete from public.salidas where titulo = ''PRUEBA-SALIDA-ASIS''');
 select pg_temp.debe_fallar('NO se guarda una salida con un nivel que no existe',
   'insert into public.salidas (titulo, fecha, nivel) values (''PRUEBA-SALIDA-MAL'', now(), ''experto'')');
+select pg_temp.debe_fallar('NO se guarda un tipo de evento que no existe',
+  'insert into public.salidas (titulo, fecha, tipo) values (''PRUEBA-SALIDA-MAL'', now(), ''fiesta'')');
+select pg_temp.con_permiso('El asistente SÍ crea un evento informativo',
+  'insert into public.salidas (titulo, fecha, tipo, nivel, distancia_km, lider) values (''PRUEBA-SALIDA-INFO'', now() + interval ''5 days'', ''informativo'', ''avanzado'', 40, ''PRUEBA'')');
 
 select pg_temp.salir();
 insert into r (prueba, resultado, detalle)
 select 'El servidor pone el autor de la salida (no el navegador)',
   case when creada_por = '00000000-0000-0000-0000-00000000c0c3' then 'OK' else 'FALLA' end, ''
+from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
+
+insert into r (prueba, resultado, detalle)
+select 'Un evento informativo queda sin nivel, distancia ni líder (los limpia el servidor)',
+  case when tipo = 'informativo' and nivel is null and distancia_km is null and lider is null then 'OK' else 'FALLA' end, ''
+from public.salidas where titulo = 'PRUEBA-SALIDA-INFO';
+insert into r (prueba, resultado, detalle)
+select 'Las salidas sin tipo quedan como rodada', case when tipo = 'rodada' then 'OK' else 'FALLA' end, coalesce(tipo, 'vacío')
 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
 
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');

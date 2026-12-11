@@ -333,6 +333,8 @@
 
   function tarjetaSalida(s, destacada) {
     var cancelada = s.estado === "cancelada";
+    // Evento informativo (pedido del usuario, 2026-12-11): sin nivel, distancia, líder ni equipo obligatorio
+    var informativo = s.tipo === "informativo";
     var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
     var tarjeta = document.createElement("article");
     var articulo = tarjeta;
@@ -370,10 +372,12 @@
     tarjeta.append(cuerpo);
     tarjeta = cuerpo; // de aquí en adelante, el texto va debajo de la foto
 
-    if (destacada) {
+    if (destacada || informativo) {
       var marca = document.createElement("p");
       marca.className = "salida__marca";
-      marca.textContent = "Próxima salida";
+      marca.textContent = destacada
+        ? (informativo ? "Próximo evento · informativo" : "Próxima salida")
+        : "Evento informativo";
       tarjeta.append(marca);
     }
 
@@ -392,8 +396,10 @@
     }
 
     var datos = document.createElement("ul");
-    [["Encuentro", s.punto_encuentro], ["Nivel", NIVELES[s.nivel] || s.nivel],
-     ["Distancia", s.distancia_km ? String(s.distancia_km).replace(".", ",") + " km" : ""], ["Líder", s.lider]]
+    (informativo
+      ? [["Lugar", s.punto_encuentro]]
+      : [["Encuentro", s.punto_encuentro], ["Nivel", NIVELES[s.nivel] || s.nivel],
+         ["Distancia", s.distancia_km ? String(s.distancia_km).replace(".", ",") + " km" : ""], ["Líder", s.lider]])
       .forEach(function (par) {
         if (!par[1]) return;
         var li = document.createElement("li");
@@ -412,7 +418,7 @@
 
     // Equipo de seguridad obligatorio: va siempre en cada salida (pedido del usuario, 2026-12-10).
     // Se toma de la sección «Seguridad en ruta» para que las dos digan lo mismo.
-    if (!cancelada) {
+    if (!cancelada && !informativo) {
       var equipo = document.createElement("a");
       equipo.className = "salida__equipo";
       equipo.href = "#seguridad";
@@ -429,7 +435,7 @@
       var voy = document.createElement("a");
       voy.className = "boton boton--dorado"; // amarillo en todas las tarjetas (pedido del usuario)
       voy.href = "https://wa.me/" + WHATSAPP_AGENDA + "?text=" +
-        encodeURIComponent("Hola Pablo, asistiré a la salida «" + s.titulo + "» del " + fechaTexto + ".");
+        encodeURIComponent("Hola Pablo, asistiré " + (informativo ? "al evento" : "a la salida") + " «" + s.titulo + "» del " + fechaTexto + ".");
       voy.target = "_blank";
       voy.rel = "noopener";
       voy.textContent = "Asistiré";
@@ -587,13 +593,19 @@
     var config = window.TYGUAS_CONFIG || {};
     if (!config.supabaseUrl || !config.supabaseClavePublica) return Promise.reject(new Error("sin-config"));
     var desde = new Date(Date.now() - 6 * 3600000).toISOString();
-    return fetch(config.supabaseUrl + "/rest/v1/salidas?select=titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt" +
-      "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=24", {
-      headers: { apikey: config.supabaseClavePublica, Authorization: "Bearer " + config.supabaseClavePublica }
-    }).then(function (r) {
-      if (!r.ok) throw new Error("supabase-" + r.status);
-      return r.json();
-    });
+    var pedir = function (columnas) {
+      return fetch(config.supabaseUrl + "/rest/v1/salidas?select=" + columnas +
+        "&estado=in.(publicada,cancelada)&fecha=gte." + encodeURIComponent(desde) + "&order=fecha.asc&limit=24", {
+        headers: { apikey: config.supabaseClavePublica, Authorization: "Bearer " + config.supabaseClavePublica }
+      }).then(function (r) {
+        if (!r.ok) throw new Error("supabase-" + r.status);
+        return r.json();
+      });
+    };
+    var columnas = "titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
+    // «tipo» (rodada o informativo) llega con la migración 20261211130000_agenda_tipo.sql; mientras
+    // no esté aplicada, se piden las salidas sin esa columna y todas se muestran como rodadas
+    return pedir(columnas + ",tipo").catch(function () { return pedir(columnas); });
   }
 
   function salidasDeRespaldo() {
