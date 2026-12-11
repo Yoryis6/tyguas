@@ -901,7 +901,12 @@ select 'Agregar, cambiar y borrar productos quedó en el registro',
   case when (select count(*) from public.registro_cambios
               where accion = 'producto' and detalle->>'nombre' like 'PRUEBA-PRODUCTO%') = 4
         and not exists (select 1 from public.productos where nombre = 'PRUEBA-PRODUCTO-OCULTO')
-       then 'OK' else 'FALLA' end, '';
+       then 'OK' else 'FALLA' end,
+  -- Detalle para revisar una falla: cada registro (operación y nombre) y si el oculto sigue
+  coalesce((select string_agg(detalle->>'operacion' || ':' || (detalle->>'nombre'), ', ' order by id)
+              from public.registro_cambios
+             where accion = 'producto' and detalle->>'nombre' like 'PRUEBA-PRODUCTO%'), 'sin registros')
+    || ' | oculto sigue: ' || exists (select 1 from public.productos where nombre = 'PRUEBA-PRODUCTO-OCULTO');
 
 -- ===================================================== Resultado
 select pg_temp.salir();
