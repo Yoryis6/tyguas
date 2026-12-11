@@ -5,6 +5,9 @@
 -- GitHub Actions (trabajo «supabase» de .github/workflows/mantenimiento.yml, con psql).
 -- Todo ocurre dentro de una transacción que se DESHACE al final: no deja datos de prueba.
 -- Resultado: una tabla con cada prueba y «OK» o «FALLA». Todas deben decir OK.
+-- Si el SQL Editor muestra «Potential issue detected… without enabling Row Level Security», se
+-- elige «Run without RLS»: la tabla «r» es temporal y todo se deshace al final. «Run and enable
+-- RLS» intenta cambiar storage.objects y falla con «must be owner of table objects».
 --
 -- REGLAS (aprendidas en Infinity Systems y en la Iglesia Roca de Salvación):
 --   * Toda tabla, política o migración nueva suma aquí sus pruebas: lo que SÍ puede hacer
