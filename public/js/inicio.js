@@ -632,9 +632,16 @@
       img.alt = alt || "";
       img.loading = "lazy";
       img.decoding = "async";
+      if (el.hasAttribute("data-medio-fondo")) {
+        // Foto de fondo de una sección: es decoración, los lectores de pantalla la saltan
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+      }
       el.appendChild(img);
     }
     el.hidden = false;
+    // La sección con foto de fondo pasa a texto claro sobre una capa oscura (estilos.css)
+    if (el.hasAttribute("data-medio-fondo") && el.parentElement) el.parentElement.classList.add("con-fondo");
   }
 
   // Video del jersey: sin controles del navegador (no se pausa ni se le pone sonido); solo un

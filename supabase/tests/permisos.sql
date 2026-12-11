@@ -743,6 +743,10 @@ insert into r (prueba, resultado, detalle)
 select 'Existe el espacio para el video del jersey', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' filas'
 from public.medios where clave = 'jersey_video' and tipo = 'video';
 
+insert into r (prueba, resultado, detalle)
+select 'Existen los siete espacios de fotos de fondo de las secciones', case when count(*) = 7 then 'OK' else 'FALLA' end, count(*) || ' filas'
+from public.medios where clave like 'fondo\_%' and tipo = 'imagen';
+
 -- ===================================================== Aliados y patrocinadores (logos del pie)
 -- c0a1 = administrador; c0c3 = asistente; c0b2 = con sesión sin rol.
 select pg_temp.salir();

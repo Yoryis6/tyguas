@@ -211,6 +211,14 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .portada__capa video { width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }
 .portada__medio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(17 17 16 / 0.35) 0%, rgb(17 17 16 / 0.15) 45%, var(--negro) 100%); }
 .portada__capa[hidden] { display: none; }
+/* Pedido del usuario (2026-12-11): la foto de la portada se ve difuminada; se agranda un poco
+   y se recorta para que el difuminado no deje borde claro (el video no se difumina) */
+.portada__medio { overflow: hidden; }
+.portada__capa img { filter: blur(2px); transform: scale(1.03); }
+/* Pedido del usuario: la foto de la portada queda FIJA al bajar, como la del jersey; el recorte
+   (clip-path) la limita a la portada para que no se vea detrás de las demás secciones */
+.portada__medio { clip-path: inset(0); }
+.portada__capa[data-medio="portada_foto"] img { position: fixed; inset: 0; width: 100vw; height: 100vh; }
 
 .portada__contenido { position: relative; max-width: 860px; }
 
@@ -638,6 +646,44 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .legal__texto h2 { font-size: 1.3rem; font-weight: 800; margin: 2.2rem 0 0.7rem; }
 .legal__texto li { margin-bottom: 0.5rem; }
 .legal__volver { margin-top: 3rem; }
+
+/* ---------- Fotos de fondo de las secciones (2026-12-11) ---------- */
+/* Las suben los líderes en /panel → Textos y fotos; sin foto, la sección queda como siempre.
+   La sección se vuelve el marco (position + isolation) y la foto queda detrás de todo su contenido */
+.con-fondo { position: relative; isolation: isolate; }
+.seccion-fondo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.seccion-fondo[hidden] { display: none; }
+.seccion-fondo img { width: 100%; height: 100%; object-fit: cover; }
+/* Pedido del usuario: las fotos de fondo se ven un poco difuminadas, sin perder el paisaje; se
+   agrandan apenas para que el difuminado no deje un borde claro en las orillas */
+.seccion-fondo img { filter: blur(2px); transform: scale(1.03); }
+/* Agenda sin foto subida: el jersey (bandera) de respaldo se deja nítido, como lo aprobó el usuario */
+.seccion-fondo img.fondo-respaldo { filter: none; transform: none; }
+/* Jersey: foto fija que no se mueve al bajar (efecto «ventana»); el recorte la limita a la sección */
+.seccion-fondo--fija { clip-path: inset(0); }
+.seccion-fondo--fija img { position: fixed; inset: 0; width: 100vw; height: 100vh; filter: none; transform: none; }
+/* En el jersey la foto va en el plano 0 y el contenido encima sin «isolation», para que el video
+   ampliado (position: fixed) siga quedando por encima de todo el sitio */
+.jersey.con-fondo { isolation: auto; background: var(--negro); color: #fff; }
+.jersey .seccion-fondo { z-index: 0; }
+.jersey.con-fondo > .contenedor { position: relative; }
+/* Con foto, el botón de borde oscuro del jersey pasa a borde blanco para verse sobre la foto */
+.jersey.con-fondo .boton--borde-oscuro { border-color: #fff; color: #fff; }
+.jersey.con-fondo .boton--borde-oscuro:hover { background: #fff; color: var(--negro); }
+/* Capa oscura encima de la foto para que el texto claro se lea sin tapar del todo el paisaje */
+.seccion-fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17, 17, 16, 0.68), rgba(17, 17, 16, 0.5)); }
+/* Strava (degradado azul) y cifras (degradado verde): la foto reemplaza el degradado */
+.strava.con-fondo,
+.cifras.con-fondo { background: var(--negro); }
+/* Agenda y Seguridad tenían fondo claro y texto oscuro: con foto, el texto pasa a blanco */
+.agenda.con-fondo,
+.seguridad.con-fondo { background: var(--negro); color: #fff; }
+.con-fondo .antetitulo { color: var(--dorado); }
+/* Las flechas de la agenda conservan su círculo blanco, con borde claro para verse sobre la foto */
+.agenda.con-fondo .agenda__flecha { border-color: #fff; }
+/* Equipo obligatorio y normas: tarjetas claras sobre la foto para que se lean igual que antes */
+.seguridad.con-fondo .equipo__item { background: rgba(255, 255, 255, 0.94); color: var(--negro); border-color: transparent; }
+.seguridad.con-fondo .seguridad__normas { padding: 1.5rem 1.8rem; background: rgba(255, 255, 255, 0.94); color: var(--negro); }
 
 /* ---------- Tienda oficial (tienda.html) — 2026-12-11 ---------- */
 /* Presentación en negro, como la inscripción, con el título bajo el menú fijo */

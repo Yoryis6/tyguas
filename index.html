@@ -14,9 +14,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=32">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=33">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=29" defer></script>
+  <script src="/public/js/inicio.js?v=30" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -127,6 +127,9 @@
 
     <!-- ===================== 4. Jersey con puntos interactivos ===================== -->
     <section class="seccion jersey" id="jersey" aria-labelledby="jersey-titulo">
+      <!-- Foto de fondo FIJA (no se mueve al bajar; pedido del usuario): la suben los líderes en
+           /panel → Textos y fotos (clave fondo_jersey). Sin foto, la sección queda en blanco como antes -->
+      <div class="seccion-fondo seccion-fondo--fija" data-medio="fondo_jersey" data-medio-fondo hidden></div>
       <div class="contenedor jersey__rejilla">
         <div class="jersey__imagen aparecer">
           <img src="/public/img/jersey-espalda.webp" alt="Jersey oficial de TYGUAS del Páramo Colombia: degradado amarillo, azul y rojo con el escudo en la espalda" width="620" height="812" loading="lazy">
@@ -193,6 +196,8 @@
 
     <!-- ===================== 6. Cifras ===================== -->
     <section class="cifras" aria-label="TYGUAS en cifras">
+      <!-- Foto de fondo opcional: la suben los líderes en /panel → Textos y fotos (clave fondo_cifras) -->
+      <div class="seccion-fondo" data-medio="fondo_cifras" data-medio-fondo hidden></div>
       <div class="cifras__caja aparecer">
         <div class="cifra"><span class="cifra__numero" data-contar="255" data-texto="cifra_integrantes" data-formato="numero">255</span><span class="cifra__texto">integrantes en la comunidad</span></div>
         <div class="cifra"><span class="cifra__numero" data-contar="3">3</span><span class="cifra__texto">niveles de rodada</span></div>
@@ -247,7 +252,10 @@
     </section>
 
     <!-- ===================== 8. Agenda ===================== -->
-    <section class="seccion agenda" id="agenda" aria-labelledby="agenda-titulo">
+    <section class="seccion agenda con-fondo" id="agenda" aria-labelledby="agenda-titulo">
+      <!-- Fondo de la agenda: la foto que suban los líderes en /panel → Textos y fotos (clave fondo_agenda);
+           mientras no haya, el jersey oficial (la bandera) oscurecido y nítido, como lo aprobó el usuario -->
+      <div class="seccion-fondo" data-medio="fondo_agenda" data-medio-fondo><img class="fondo-respaldo" src="/public/img/jersey-espalda.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
       <div class="contenedor">
         <div class="encabezado-seccion aparecer">
           <p class="antetitulo">Agenda</p>
@@ -277,6 +285,8 @@
     <!-- ===================== Club en Strava (pedido del usuario, 2026-12-10) ===================== -->
     <!-- Solo un enlace: el sitio no carga nada de Strava (sin scripts ni marcos, la CSP no cambia) -->
     <section class="strava" id="strava" aria-labelledby="strava-titulo">
+      <!-- Foto de fondo opcional: la suben los líderes en /panel → Textos y fotos (clave fondo_strava) -->
+      <div class="seccion-fondo" data-medio="fondo_strava" data-medio-fondo hidden></div>
       <div class="contenedor strava__caja aparecer">
         <div>
           <p class="antetitulo">Club en Strava</p>
@@ -289,6 +299,8 @@
 
     <!-- ===================== 9. Seguridad ===================== -->
     <section class="seccion seguridad" id="seguridad" aria-labelledby="seguridad-titulo">
+      <!-- Foto de fondo opcional: la suben los líderes en /panel → Textos y fotos (clave fondo_seguridad) -->
+      <div class="seccion-fondo" data-medio="fondo_seguridad" data-medio-fondo hidden></div>
       <div class="contenedor">
         <div class="encabezado-seccion aparecer">
           <p class="antetitulo">Seguridad en ruta</p>
@@ -327,6 +339,8 @@
 
     <!-- ===================== 10. Únete ===================== -->
     <section class="unete" id="unete" aria-labelledby="unete-titulo">
+      <!-- Foto de fondo opcional: la suben los líderes en /panel → Textos y fotos (clave fondo_unete) -->
+      <div class="seccion-fondo" data-medio="fondo_unete" data-medio-fondo hidden></div>
       <div class="contenedor unete__rejilla aparecer">
         <div>
           <p class="antetitulo">Únete al grupo</p>

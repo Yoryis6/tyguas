@@ -47,6 +47,8 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 10. `20261210260000_aliados.sql` (logos de aliados y patrocinadores que corren en el pie de la portada)
 11. `20261210270000_aliados_enlace.sql` (corrige la regla del enlace de los aliados: con la anterior no se guardaba ninguno con enlace)
 12. `20261211100000_tienda.sql` (tienda oficial: productos con foto, precio, tallas y disponibilidad; los pedidos llegan por WhatsApp)
+13. `20261211110000_fondos_secciones.sql` (espacios para fotos de fondo en cifras, agenda, jersey (fija), Strava, seguridad, Únete y tienda)
+14. `20261211120000_tienda_tallas.sql` (la base rechaza tallas que no existen; corrige dos pruebas de la tienda)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y
