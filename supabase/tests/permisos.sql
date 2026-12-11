@@ -387,6 +387,25 @@ select 'El administrador ve el equipo y el código pendiente (sin su huella)',
 select pg_temp.sin_lectura('Nadie lee la huella del código desde la API',
   'select count(codigo_hash) from public.nombramientos');
 
+-- La cuenta root (de pruebas del dueño del sitio) solo la ve el root
+select pg_temp.salir();
+insert into auth.users (id, email, aud, role, email_confirmed_at) values
+  ('00000000-0000-0000-0000-00000000c0d9', 'root@prueba.co', 'authenticated', 'authenticated', now());
+insert into public.lideres (usuario_id, nombre, rol)
+  values ('00000000-0000-0000-0000-00000000c0d9', 'ROOT-PRUEBA', 'root');
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- administrador
+select pg_temp.sin_lectura('Un administrador NO ve la cuenta root en el equipo',
+  'select count(*) from public.lideres where nombre = ''ROOT-PRUEBA''');
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0d9');      -- root
+insert into r (prueba, resultado, detalle)
+select 'El root SÍ ve a todo el equipo (su cuenta, administradores y asistentes)',
+  case when count(*) filter (where nombre = 'ROOT-PRUEBA') = 1
+        and count(*) filter (where nombre like 'PRUEBA%') = 3 then 'OK' else 'FALLA' end, count(*) || ' visibles'
+from public.lideres where nombre = 'ROOT-PRUEBA' or nombre like 'PRUEBA%';
+select pg_temp.salir();
+select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
+
 -- Activación de la cuenta con el código (como lo haría Supabase Auth)
 select pg_temp.salir();
 insert into r (prueba, resultado, detalle)
