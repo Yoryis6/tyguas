@@ -411,22 +411,32 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 .strava__caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
 /* Tarjeta de salida: usa las reglas de .nivel (borde fino, centrada, botón abajo); estas son
    solo sus diferencias. Fondo blanco porque la sección de agenda es color hueso */
-.salida { background: #fff; padding: 2rem 1.5rem; }
+.salida { background: #fff; padding: 1.6rem 1.3rem; }
 .salida.nivel--destacado { background: var(--negro); }
-.salida h3 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
-.salida__fecha { margin: 0.5rem 0 1rem; }
+.salida h3 { font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.salida__fecha { margin: 0.4rem 0 0.8rem; font-size: 0.95rem; line-height: 1.4; }
 /* La fecha empieza con el día en minúscula («sábado, …»): solo la primera letra en mayúscula */
 .salida__fecha::first-letter { text-transform: uppercase; }
 .salida__marca { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dorado); }
-.salida li { font-size: 0.95rem; overflow-wrap: anywhere; }
+.salida li { padding: 0.35rem 0; font-size: 0.88rem; line-height: 1.4; overflow-wrap: anywhere; }
+.salida ul { margin-bottom: 1rem; }
 .salida li strong { font-weight: 700; }
-.salida__descripcion { color: var(--verde-musgo); }
+/* La descripción larga se corta a 3 líneas para que todas las tarjetas queden de un alto parecido */
+.salida__descripcion { color: var(--verde-musgo); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .nivel--destacado .salida__descripcion { color: #c9ccc2; }
 /* Flyer de la salida arriba de la tarjeta, como la foto de los niveles: completo (sin recortar
    el texto del flyer) sobre fondo negro y con el mismo alto en todas las tarjetas */
-.salida__flyer { display: block; margin: -2rem -1.5rem 1.5rem; aspect-ratio: 4 / 5; background: var(--negro); }
+/* Recuadro apaisado (4:3): un flyer alargado (formato historia, 9:16) se ve completo y achicado en vez
+   de estirar la tarjeta (overflow y min-height evitan que la imagen la agrande en la columna flex) */
+.salida__flyer { display: block; flex: none; margin: -1.6rem -1.3rem 1.2rem; aspect-ratio: 4 / 3; min-height: 0; overflow: hidden; background: var(--negro); }
 .salida__flyer img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .salida--cancelada .salida__flyer img { filter: grayscale(1); }
+/* Equipo de seguridad obligatorio en cada tarjeta: recuadro con borde dorado que lleva a la
+   sección «Seguridad en ruta»; en la tarjeta negra (próxima salida) el texto va claro */
+.salida__equipo { display: block; margin: 0 0 1.2rem; padding: 0.6rem 0.7rem; border: 1px solid var(--dorado); border-left-width: 4px; font-size: 0.82rem; line-height: 1.4; color: inherit; text-decoration: none; }
+.salida__equipo strong { display: block; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.salida__equipo:hover strong,
+.salida__equipo:focus-visible strong { text-decoration: underline; }
 /* Salida cancelada: aviso rojo, gris y tachada; no lleva botón «Voy a ir» */
 .salida__cancelada { align-self: center; margin: 0 0 1rem; padding: 0.2rem 0.6rem; background: #f6dcdc; color: #7a0406; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
 .salida--cancelada { opacity: 0.85; }
@@ -770,8 +780,13 @@ p.nota-borrador.centrado { display: block; width: fit-content; margin: 2rem auto
 
 @media (max-width: 600px) {
   .cifras__caja { grid-template-columns: 1fr; padding: 1rem; }
-  /* Agenda en celular: una tarjeta por fila, sin pasar de 520px como las de niveles */
-  .agenda__lista > .salida { flex-basis: 100%; max-width: 520px; }
+  /* Agenda en celular: las tarjetas van en una fila que se desliza con el dedo (una casi del ancho
+     de la pantalla y se asoma la siguiente), en vez de 4 tarjetas largas una debajo de otra.
+     Los márgenes automáticos centran una sola tarjeta y no estorban cuando hay varias */
+  .agenda__lista { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.8rem; }
+  .agenda__lista > .salida { flex: 0 0 85%; max-width: 340px; scroll-snap-align: center; }
+  .agenda__lista > .salida:first-child { margin-left: auto; }
+  .agenda__lista > .salida:last-child { margin-right: auto; }
   .cifra + .cifra { border-left: 0; border-top: 1px solid #ddd; }
   .equipo { grid-template-columns: 1fr; }
   .pie__rejilla { grid-template-columns: 1fr; }

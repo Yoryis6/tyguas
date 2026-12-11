@@ -158,6 +158,13 @@
   var ROTAR_CADA = 8000; // milisegundos que se ve cada grupo de 4
   var WHATSAPP_AGENDA = "573057058843"; // Pablo Mariño, responsable de contenido
 
+  function equipoObligatorio() {
+    var nombres = Array.prototype.map.call(document.querySelectorAll(".equipo__item h3"), function (h) {
+      return h.textContent.trim();
+    }).filter(Boolean);
+    return nombres.length ? nombres : ["Casco", "Luces", "Hidratación", "Kit de despinche"];
+  }
+
   function tarjetaSalida(s, destacada) {
     var cancelada = s.estado === "cancelada";
     var fechaTexto = formatoFecha.format(fechaColombia(s.fecha));
@@ -220,6 +227,20 @@
       datos.append(detalle);
     }
     tarjeta.append(datos);
+
+    // Equipo de seguridad obligatorio: va siempre en cada salida (pedido del usuario, 2026-12-10).
+    // Se toma de la sección «Seguridad en ruta» para que las dos digan lo mismo.
+    if (!cancelada) {
+      var equipo = document.createElement("a");
+      equipo.className = "salida__equipo";
+      equipo.href = "#seguridad";
+      var rotulo = document.createElement("strong");
+      rotulo.textContent = "Equipo obligatorio";
+      var cosas = document.createElement("span");
+      cosas.textContent = equipoObligatorio().join(" · ");
+      equipo.append(rotulo, cosas);
+      tarjeta.append(equipo);
+    }
 
     // «Voy a ir»: avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
     if (!cancelada) {
