@@ -208,7 +208,8 @@
         try { visor.setPointerCapture(e.pointerId); } catch (err) { /* sin captura, igual funciona */ }
       }
       if (!arrastre.movido) return;
-      posicion = arrastre.desde + dx / (visor.clientWidth / totalVistas);
+      // Ancho real en pantalla (con el zoom de public/js/ajuste-pantalla.js, clientWidth no lo es)
+      posicion = arrastre.desde + dx / (visor.getBoundingClientRect().width / totalVistas);
       pintarGiro();
     });
     var soltar = function (e) {
@@ -253,7 +254,7 @@
     function terminar() { ajustando = false; }
 
     function ajustar() {
-      if (window.innerWidth < 1024 || window.innerHeight < 640) return;
+      if (window.innerWidth < 1024 || window.innerHeight < 560) return; // igual que el CSS
       if (document.querySelector(".menu.esta-abierto, dialog[open]")) return;
       var activo = document.activeElement;
       if (activo && activo.matches("input, textarea, select")) return;
@@ -264,12 +265,14 @@
       if (y >= maximo - 4) return; // ya está al final de la página (el pie a la vista)
 
       var encabezado = document.getElementById("cabecera");
-      var altoMenu = encabezado ? encabezado.offsetHeight : 0;
+      // Medidas reales en pantalla (getBoundingClientRect): offsetHeight no cuenta el zoom de
+      // public/js/ajuste-pantalla.js en portátiles, y aquí todo se compara con innerHeight y scrollY
+      var altoMenu = encabezado ? encabezado.getBoundingClientRect().height : 0;
       var visible = alto - altoMenu;
       // Dentro de una sección más alta que la pantalla, mientras le quede contenido abajo, no se mueve
       var leyendo = secciones.some(function (seccion, i) {
         var inicio = i === 0 ? 0 : Math.round(seccion.getBoundingClientRect().top + y - altoMenu);
-        var largo = seccion.offsetHeight - (i === 0 ? alto : visible);
+        var largo = seccion.getBoundingClientRect().height - (i === 0 ? alto : visible);
         return largo > 2 && y > inicio + 2 && y < inicio + largo - 2;
       });
       if (leyendo) return;
