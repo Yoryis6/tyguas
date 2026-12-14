@@ -603,8 +603,9 @@ select 'El servidor pone el autor de la salida (no el navegador)',
 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
 
 insert into r (prueba, resultado, detalle)
-select 'Un evento informativo queda sin nivel, distancia, líder ni enlace de inscripción (los limpia el servidor)',
-  case when tipo = 'informativo' and nivel is null and distancia_km is null and lider is null and enlace_inscripcion is null then 'OK' else 'FALLA' end, ''
+select 'Un evento informativo queda sin nivel, distancia ni líder (los limpia el servidor) y conserva su enlace de inscripción',
+  case when tipo = 'informativo' and nivel is null and distancia_km is null and lider is null
+        and enlace_inscripcion = 'https://ejemplo.com/inscripcion' then 'OK' else 'FALLA' end, coalesce(enlace_inscripcion, 'sin enlace')
 from public.salidas where titulo = 'PRUEBA-SALIDA-INFO';
 insert into r (prueba, resultado, detalle)
 select 'Las salidas sin tipo quedan como rodada', case when tipo = 'rodada' then 'OK' else 'FALLA' end, coalesce(tipo, 'vacío')

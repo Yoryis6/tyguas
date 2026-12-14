@@ -954,12 +954,12 @@
     if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
       avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
     }
-    // Enlace de inscripción (opcional, solo rodadas): si lo pegan sin «https://» o con «http://»,
+    // Enlace de inscripción (opcional, rodadas y eventos informativos): si lo pegan sin «https://» o con «http://»,
     // se completa solo, porque la base solo acepta direcciones seguras
-    var enlace = informativo ? "" : el.enlace_inscripcion.value.trim();
+    var enlace = el.enlace_inscripcion.value.trim();
     if (enlace && !/^[a-z][a-z0-9+.-]*:/i.test(enlace)) enlace = "https://" + enlace.replace(/^\/+/, "");
     if (/^http:\/\//i.test(enlace)) enlace = "https://" + enlace.slice(7);
-    if (!informativo) el.enlace_inscripcion.value = enlace;
+    el.enlace_inscripcion.value = enlace;
     if (enlace && !(/^https:\/\/[^\s<>"]+$/.test(enlace) && enlace.length >= 12 && enlace.length <= 500)) {
       avisoSalida("Revisa el enlace de inscripción: cópialo completo de la barra de direcciones, sin espacios.");
       el.enlace_inscripcion.focus(); return;

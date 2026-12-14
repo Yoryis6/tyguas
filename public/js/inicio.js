@@ -434,9 +434,9 @@
       tarjeta.append(equipo);
     }
 
-    // «Inscríbete» (pedido del usuario, 2026-12-11): solo en rodadas con enlace a su formulario de
-    // inscripción; se abre en otra pestaña. Solo direcciones https (la base también lo exige)
-    var enlaceInscripcion = !cancelada && !informativo && typeof s.enlace_inscripcion === "string" &&
+    // «Inscríbete» (pedido del usuario, 2026-12-11; desde el 2026-12-14 también en eventos informativos):
+    // solo si la salida tiene enlace a su formulario de inscripción; se abre en otra pestaña. Solo https (la base también lo exige)
+    var enlaceInscripcion = !cancelada && typeof s.enlace_inscripcion === "string" &&
       /^https:\/\/[^\s<>"]+$/.test(s.enlace_inscripcion) ? s.enlace_inscripcion : "";
     var botones = document.createElement("div");
     botones.className = "salida__botones";
