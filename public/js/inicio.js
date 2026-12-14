@@ -439,13 +439,19 @@
 
     // «Inscríbete» (pedido del usuario, 2026-12-11; desde el 2026-12-14 también en eventos informativos):
     // solo si la salida tiene enlace a su formulario de inscripción; se abre en otra pestaña. Solo https (la base también lo exige)
-    var enlaceInscripcion = !cancelada && typeof s.enlace_inscripcion === "string" &&
+    // Botones elegidos en el panel (pedido del usuario, 2026-12-14): asistire, inscribete, ambos o
+    // ninguno. Sin ese dato (antes de la migración 20261214110000_agenda_botones.sql), como antes:
+    // «Asistiré», y también «Inscríbete» si hay enlace
+    var eleccion = s.botones || (s.enlace_inscripcion ? "ambos" : "asistire");
+    var conAsistire = eleccion === "asistire" || eleccion === "ambos";
+    var conInscribete = eleccion === "inscribete" || eleccion === "ambos";
+    var enlaceInscripcion = !cancelada && conInscribete && typeof s.enlace_inscripcion === "string" &&
       /^https:\/\/[^\s<>"]+$/.test(s.enlace_inscripcion) ? s.enlace_inscripcion : "";
     var botones = document.createElement("div");
     botones.className = "salida__botones";
 
     // «Asistiré» (antes «Voy a ir»; pedido del usuario, 2026-12-10): avisa por WhatsApp a Pablo (el registro en la base llegará con la tabla asistencias)
-    if (!cancelada) {
+    if (!cancelada && conAsistire) {
       var voy = document.createElement("a");
       voy.className = "boton boton--dorado"; // amarillo en todas las tarjetas (pedido del usuario)
       voy.href = "https://wa.me/" + WHATSAPP_AGENDA + "?text=" +
@@ -629,7 +635,9 @@
     var columnas = "titulo,fecha,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt";
     // El enlace de inscripción llega con la migración 20261211140000_agenda_inscripcion.sql; mientras
     // no esté aplicada, se piden las salidas sin esa columna (y, por si acaso, también sin «tipo»)
-    return pedir(columnas + ",tipo,enlace_inscripcion")
+    // (lo mismo con «botones», de la migración 20261214110000_agenda_botones.sql)
+    return pedir(columnas + ",tipo,enlace_inscripcion,botones")
+      .catch(function () { return pedir(columnas + ",tipo,enlace_inscripcion"); })
       .catch(function () { return pedir(columnas + ",tipo"); })
       .catch(function () { return pedir(columnas); });
   }

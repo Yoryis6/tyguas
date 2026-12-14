@@ -53,6 +53,7 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
 16. `20261211140000_agenda_inscripcion.sql` (enlace opcional al formulario de inscripción de una rodada; la tarjeta muestra «Inscríbete»)
 17. `20261211150000_root_oculto.sql` (la cuenta root solo la ve el root; principal y administradores no la ven en Equipo)
 18. `20261214100000_inscripcion_informativos.sql` (los eventos informativos también conservan su enlace de inscripción)
+19. `20261214110000_agenda_botones.sql` (en cada evento se elige qué botones lleva la tarjeta: «Asistiré», «Inscríbete», los dos o ninguno; «Inscríbete» exige enlace)
 
 ## Ajustes de Authentication (una sola vez)
 1. **Authentication → Sign In / Providers → Email**: deja **Allow new users to sign up** ACTIVADO y

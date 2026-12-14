@@ -558,6 +558,8 @@ select pg_temp.sin_escritura('El visitante NO cambia salidas',
   'update public.salidas set titulo = ''cambiado'' where titulo = ''PRUEBA-SALIDA-PUB''');
 select pg_temp.sin_escritura('El visitante NO cambia el enlace de inscripción de una salida',
   'update public.salidas set enlace_inscripcion = ''https://sitio-falso.com/form'' where titulo = ''PRUEBA-SALIDA-PUB''');
+select pg_temp.sin_escritura('El visitante NO cambia los botones de la tarjeta de una salida',
+  'update public.salidas set botones = ''ninguno'' where titulo = ''PRUEBA-SALIDA-PUB''');
 select pg_temp.sin_escritura('El visitante NO borra salidas',
   'delete from public.salidas where titulo = ''PRUEBA-SALIDA-PUB''');
 
@@ -595,6 +597,14 @@ select pg_temp.debe_fallar('NO se guarda un enlace de inscripción sin https',
   'update public.salidas set enlace_inscripcion = ''http://ejemplo.com/form'' where titulo = ''PRUEBA-SALIDA-ASIS''');
 select pg_temp.debe_fallar('NO se guarda un enlace de inscripción que no es una dirección',
   'update public.salidas set enlace_inscripcion = ''javascript:alert(1)'' where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.con_permiso('El asistente SÍ elige los botones de la tarjeta (solo «Inscríbete»)',
+  'update public.salidas set botones = ''inscribete'' where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.debe_fallar('NO se guarda «Inscríbete» en un evento sin enlace de inscripción',
+  'insert into public.salidas (titulo, fecha, botones) values (''PRUEBA-SALIDA-MAL'', now(), ''inscribete'')');
+select pg_temp.debe_fallar('NO se quita el enlace de un evento que muestra «Inscríbete»',
+  'update public.salidas set enlace_inscripcion = null where titulo = ''PRUEBA-SALIDA-ASIS''');
+select pg_temp.debe_fallar('NO se guarda una opción de botones que no existe',
+  'update public.salidas set botones = ''todos'' where titulo = ''PRUEBA-SALIDA-ASIS''');
 
 select pg_temp.salir();
 insert into r (prueba, resultado, detalle)
@@ -613,6 +623,12 @@ from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
 insert into r (prueba, resultado, detalle)
 select 'La rodada guarda su enlace de inscripción', case when enlace_inscripcion = 'https://forms.gle/PRUEBA123' then 'OK' else 'FALLA' end, coalesce(enlace_inscripcion, 'vacío')
 from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
+insert into r (prueba, resultado, detalle)
+select 'La rodada guarda los botones elegidos', case when botones = 'inscribete' then 'OK' else 'FALLA' end, botones
+from public.salidas where titulo = 'PRUEBA-SALIDA-ASIS';
+insert into r (prueba, resultado, detalle)
+select 'Un evento nuevo sin elegir botones muestra solo «Asistiré»', case when botones = 'asistire' then 'OK' else 'FALLA' end, botones
+from public.salidas where titulo = 'PRUEBA-SALIDA-INFO';
 
 select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');
 select pg_temp.con_permiso('El administrador SÍ borra una salida',

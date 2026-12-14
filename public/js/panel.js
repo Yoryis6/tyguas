@@ -744,10 +744,19 @@
   var NIVEL_SALIDA = { basico: "Básico", intermedio: "Intermedio", avanzado: "Avanzado", todos: "Todos los niveles" };
   var ESTADO_SALIDA = { publicada: "Publicada", borrador: "Borrador", cancelada: "Cancelada" };
   var CLASE_ESTADO_SALIDA = { publicada: "aprobado", borrador: "pendiente", cancelada: "rechazado" };
-  var COLUMNAS_SALIDA = "id,titulo,fecha,tipo,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt,enlace_inscripcion";
-  // Mientras no se aplique la migración 20261211140000_agenda_inscripcion.sql, la columna del
-  // enlace de inscripción no existe: la lista se pide sin ella para que la agenda siga funcionando
-  var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA.replace(",enlace_inscripcion", "");
+  var COLUMNAS_SALIDA = "id,titulo,fecha,tipo,punto_encuentro,nivel,distancia_km,lider,descripcion,estado,flyer_ruta,flyer_alt,enlace_inscripcion,botones";
+  // Mientras no se apliquen las migraciones 20261214110000_agenda_botones.sql (botones) y
+  // 20261211140000_agenda_inscripcion.sql (enlace), esas columnas no existen: la lista se pide sin
+  // ellas, de a una, para que la agenda siga funcionando
+  var COLUMNAS_SALIDA_SIN_BOTONES = COLUMNAS_SALIDA.replace(",botones", "");
+  var COLUMNAS_SALIDA_SIN_TIPO = COLUMNAS_SALIDA_SIN_BOTONES.replace(",enlace_inscripcion", "");
+  // Botones de la tarjeta (pedido del usuario, 2026-12-14): «Inscríbete» necesita el enlace
+  function botonesConInscripcion(valor) { return valor === "inscribete" || valor === "ambos"; }
+  // Lo que mostraba una salida antes de poder elegir: «Asistiré», y también «Inscríbete» si tenía enlace
+  function botonesDeAntes(s) { return s && s.enlace_inscripcion ? "ambos" : "asistire"; }
+  function ajustarBotonesSalida() {
+    $("s-inscripcion-caja").hidden = !botonesConInscripcion($("s-botones").value);
+  }
 
   // Rodada o evento informativo: el informativo no lleva nivel, distancia ni líder
   // El evento informativo no lleva hora: se guarda a las 11:59 p. m. de ese día (hora de Colombia)
@@ -841,7 +850,10 @@
     return api(ruta)
       .catch(function (err) {
         if (err && err.message === "sin-sesion") throw err;
-        return api(ruta.replace(COLUMNAS_SALIDA, COLUMNAS_SALIDA_SIN_TIPO));
+        return api(ruta.replace(COLUMNAS_SALIDA, COLUMNAS_SALIDA_SIN_BOTONES)).catch(function (err2) {
+          if (err2 && err2.message === "sin-sesion") throw err2;
+          return api(ruta.replace(COLUMNAS_SALIDA, COLUMNAS_SALIDA_SIN_TIPO));
+        });
       })
       .then(function (filas) { salidas = filas || []; pintarAgendaPanel(); })
       .catch(function (err) {
@@ -899,6 +911,7 @@
       el.distancia_km.value = s.distancia_km === null || s.distancia_km === undefined ? "" : s.distancia_km;
       el.lider.value = s.lider || "";
       el.enlace_inscripcion.value = s.enlace_inscripcion || "";
+      el.botones.value = s.botones || botonesDeAntes(s);
       el.descripcion.value = s.descripcion || "";
     }
     // La hora empieza en 00:00; al editar una rodada se muestra la hora que tiene guardada
@@ -908,6 +921,7 @@
     // Para una salida nueva, no se puede elegir una fecha que ya pasó
     el.fecha.min = s ? "" : aCampoFecha(new Date().toISOString()).slice(0, 10);
     ajustarTipoSalida();
+    ajustarBotonesSalida();
     dialogoSalida.showModal();
     el.titulo.focus();
   }
@@ -921,6 +935,7 @@
 
   $("salida-nueva").addEventListener("click", function () { abrirSalida(null); });
   $("s-tipo").addEventListener("change", ajustarTipoSalida);
+  $("s-botones").addEventListener("change", ajustarBotonesSalida);
   // Vista previa del flyer elegido antes de guardar
   $("s-flyer").addEventListener("change", function () {
     var archivo = this.files && this.files[0];
@@ -954,12 +969,18 @@
     if (distancia && !(Number(distancia) > 0 && Number(distancia) <= 500)) {
       avisoSalida("La distancia debe estar entre 1 y 500 km."); el.distancia_km.focus(); return;
     }
-    // Enlace de inscripción (opcional, rodadas y eventos informativos): si lo pegan sin «https://» o con «http://»,
-    // se completa solo, porque la base solo acepta direcciones seguras
-    var enlace = el.enlace_inscripcion.value.trim();
+    // Enlace de inscripción (rodadas y eventos informativos): solo si los botones incluyen «Inscríbete»,
+    // y ahí es obligatorio. Si lo pegan sin «https://» o con «http://», se completa solo, porque la
+    // base solo acepta direcciones seguras. Sin «Inscríbete», el enlace no se guarda
+    var botones = el.botones.value;
+    var enlace = botonesConInscripcion(botones) ? el.enlace_inscripcion.value.trim() : "";
+    if (botonesConInscripcion(botones) && !enlace) {
+      avisoSalida("Para mostrar «Inscríbete», pega el enlace de inscripción (o elige solo «Asistiré»).");
+      el.enlace_inscripcion.focus(); return;
+    }
     if (enlace && !/^[a-z][a-z0-9+.-]*:/i.test(enlace)) enlace = "https://" + enlace.replace(/^\/+/, "");
     if (/^http:\/\//i.test(enlace)) enlace = "https://" + enlace.slice(7);
-    el.enlace_inscripcion.value = enlace;
+    if (enlace) el.enlace_inscripcion.value = enlace;
     if (enlace && !(/^https:\/\/[^\s<>"]+$/.test(enlace) && enlace.length >= 12 && enlace.length <= 500)) {
       avisoSalida("Revisa el enlace de inscripción: cópialo completo de la barra de direcciones, sin espacios.");
       el.enlace_inscripcion.focus(); return;
@@ -974,7 +995,8 @@
       distancia_km: distancia ? Number(distancia) : null,
       lider: informativo ? null : (el.lider.value.trim() || null),
       descripcion: el.descripcion.value.trim() || null,
-      enlace_inscripcion: enlace || null
+      enlace_inscripcion: enlace || null,
+      botones: botones
     };
     // Flyer: uno nuevo (se achica y se sube antes de guardar), quitar el actual o dejarlo igual
     var archivoFlyer = $("s-flyer").files && $("s-flyer").files[0];
@@ -1003,11 +1025,17 @@
           : api("salidas?id=eq." + salidaActual, { metodo: "PATCH", cuerpo: cuerpo });
       };
       return enviar(datos).catch(function (err) {
-        // Sin la migración del enlace de inscripción, una salida sin enlace se guarda igual sin ese dato
-        if (!err || err.message === "sin-sesion" || datos.enlace_inscripcion) throw err;
-        var sinEnlace = Object.assign({}, datos);
-        delete sinEnlace.enlace_inscripcion;
-        return enviar(sinEnlace);
+        // Sin la migración de los botones, se guarda igual sin ese dato si lo elegido es lo de antes
+        // («Asistiré», más «Inscríbete» si hay enlace); otra elección necesita la migración
+        if (!err || err.message === "sin-sesion" || datos.botones !== botonesDeAntes(datos)) throw err;
+        var sinBotones = Object.assign({}, datos);
+        delete sinBotones.botones;
+        return enviar(sinBotones).catch(function (err2) {
+          // Sin la migración del enlace de inscripción, una salida sin enlace se guarda igual sin ese dato
+          if (!err2 || err2.message === "sin-sesion" || sinBotones.enlace_inscripcion) throw err2;
+          delete sinBotones.enlace_inscripcion;
+          return enviar(sinBotones);
+        });
       });
     });
     pedido
