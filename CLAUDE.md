@@ -24,7 +24,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 3. Completa `.claude/hooks/proteger.py` (listas `ARCHIVOS` y `PATRONES`) con lo que no se edita a mano en este proyecto (exportados, generados por scripts, documentos internos, logos originales, decisiones del usuario). Los secretos (`.env`, `CUENTAS*.md`) ya están protegidos hasta para leer.
 4. En `supabase/tests/permisos.sql` llena la lista de formularios públicos y de políticas abiertas permitidas, y escribe las pruebas de cada tabla (hay un ejemplo).
 5. Llena `.claude/arquitectura.md`, `README.md`, la ficha de `docs/mantenimiento.md` y `.well-known/security.txt`.
-6. Sincroniza `AGENTS.md` (sección 2.1, «Sincronizar AGENTS.md») y muéstrame la lista de archivos cambiados **antes** del commit.
+6. Muéstrame la lista de archivos cambiados **antes** del commit.
 
 ---
 
@@ -62,7 +62,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 
 ## 2.1 REGLAS FIJAS (aprendidas en Infinity Systems y en la Iglesia Roca de Salvación; valen para todo proyecto)
 - **Idioma:** todo lo que ve el usuario final y todas las respuestas, en español y sin palabras en inglés (los comandos y palabras clave de programación se dejan tal cual).
-- **Sincronizar AGENTS.md:** `AGENTS.md` es copia de este archivo para Codex. Después de cada cambio aquí, ejecutar `bash scripts/sincronizar-agentes.sh` (o `powershell -File scripts/sincronizar-agentes.ps1` en Windows). Cada decisión del usuario se anota en este archivo con su fecha.
+- **Solo Claude Code:** el proyecto se trabaja únicamente con Claude Code (decisión del usuario, 2026-12-14: «yo no trabajo con Codex»). No se usan `AGENTS.md`, `.agents/` ni `.codex/`; se quitaron del proyecto y de GitHub. Cada decisión del usuario se anota en este archivo con su fecha.
 - **Flujo de trabajo:** el asistente también sube cambios al repositorio, así que siempre se ejecuta `git pull` antes de modificar algo en el PC. Cada commit dice en español qué cambió y por qué, **siempre con un título** (primera línea corta que resume el cambio o la actualización, p. ej. «Agenda: botón «Inscríbete» para rodadas con formulario») y debajo, separado por una línea en blanco, el comentario de lo que se cambió y por qué (regla del usuario, 2026-12-11).
 - **Archivo de cuentas:** el usuario guarda sus cuentas y contraseñas en `CUENTAS*.md` (está en `.gitignore`). Claude **nunca** lo abre, lo lee, lo copia ni lo cambia; la protección de `.claude/` lo bloquea. Tampoco se piden ni se escriben contraseñas en el chat.
 - **Archivos que no se editan a mano:** los exportados por herramientas (Wix u otras), los que genera un script y `dist/`. Se cambia el origen (el script o el archivo de ajustes) y se vuelve a generar. `.claude/hooks/proteger.py` lo hace cumplir.

@@ -1,6 +1,6 @@
 # Arquitectura del sistema — TYGUAS del Páramo Colombia
 
-Resumen corto para orientarse. La fuente completa y obligatoria es `CLAUDE.md` (y su copia `AGENTS.md`); si algo de aquí no coincide, manda `CLAUDE.md`.
+Resumen corto para orientarse. La fuente completa y obligatoria es `CLAUDE.md`; si algo de aquí no coincide, manda `CLAUDE.md`.
 
 ## Qué es
 Sitio web oficial de la comunidad de ciclomontañismo TYGUAS del Páramo (Usme, Bogotá). Muestra la agenda de salidas, rutas con GPX, reglamento, galería, aliados e indumentaria, recibe inscripciones de ciclistas nuevos y tiene un panel privado para que los líderes actualicen el contenido sin programar.

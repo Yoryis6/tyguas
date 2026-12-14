@@ -17,7 +17,7 @@ Casa digital de la comunidad de ciclomontañismo TYGUAS del Páramo (Usme, Bogot
 | `tests/` | Pruebas automáticas de Python |
 | `docs/` | Mantenimiento y pruebas de seguridad |
 | `_headers`, `_redirects`, `robots.txt` | Seguridad, redirecciones y buscadores |
-| `CLAUDE.md` / `AGENTS.md` | Reglas para Claude Code y Codex |
+| `CLAUDE.md` | Reglas para Claude Code |
 | `.claude/` | Protecciones y habilidades de Claude Code |
 | `.github/` | Mantenimiento automático y Dependabot |
 
