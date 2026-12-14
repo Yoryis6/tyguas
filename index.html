@@ -16,9 +16,9 @@
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Encoge la página en portátiles para que se vea como en 1080p (antes de pintar, sin defer) -->
   <script src="/public/js/ajuste-pantalla.js?v=1"></script>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=43">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=44">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=40" defer></script>
+  <script src="/public/js/inicio.js?v=41" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -257,6 +257,13 @@
             <a class="boton boton--oscuro" href="#unete">Quiero unirme</a>
           </article>
         </div>
+        <!-- Nivel en primer plano (pedido del usuario, 2026-12-14, la misma regla de la agenda): la
+             tarjeta muestra la foto grande, el nombre y la frase; al tocarla se abre aquí con toda la
+             información y «Quiero unirme» (public/js/inicio.js) -->
+        <dialog class="agenda__primer-plano" id="nivel-primer-plano" aria-label="Detalle del nivel">
+          <button type="button" class="agenda__cerrar" id="nivel-cerrar" aria-label="Cerrar y volver a los niveles">&times;</button>
+          <div id="nivel-primer-plano-tarjeta"></div>
+        </dialog>
       </div>
     </section>
 

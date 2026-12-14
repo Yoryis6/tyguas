@@ -229,6 +229,66 @@
     });
   }
 
+  // ---------- Niveles: foto grande y detalles en primer plano ----------
+  // Pedido del usuario, 2026-12-14 («la misma regla que en las tarjetas de agenda»): la tarjeta
+  // muestra la foto, el nombre y la frase; al tocarla (o con Enter) se abre en grande con la lista
+  // y «Quiero unirme». Se cierra con ×, Escape o clic afuera.
+  var dialogoNivel = document.getElementById("nivel-primer-plano");
+  if (dialogoNivel) {
+    var cajaNivel = document.getElementById("nivel-primer-plano-tarjeta");
+    var abrirNivel = function (tarjeta) {
+      var copia = tarjeta.cloneNode(true);
+      copia.classList.remove("aparecer", "es-visible");
+      copia.removeAttribute("tabindex");
+      copia.removeAttribute("role");
+      copia.removeAttribute("aria-label");
+      // Todo menos la foto va en una columna aparte (al lado de la foto en computador)
+      var cuerpo = document.createElement("div");
+      cuerpo.className = "nivel__cuerpo";
+      Array.prototype.slice.call(copia.children).forEach(function (hijo) {
+        if (hijo.classList.contains("nivel__ver")) hijo.remove();
+        else if (!hijo.classList.contains("nivel__foto")) cuerpo.append(hijo);
+      });
+      copia.append(cuerpo);
+      // Detrás de la foto, la misma imagen desenfocada rellena los lados (como en la agenda)
+      var fotoNivel = copia.querySelector(".nivel__foto img");
+      if (fotoNivel) {
+        var relleno = fotoNivel.cloneNode(false);
+        relleno.className = "nivel__foto-fondo";
+        relleno.alt = "";
+        relleno.setAttribute("aria-hidden", "true");
+        fotoNivel.before(relleno);
+      }
+      cajaNivel.replaceChildren(copia);
+      dialogoNivel.showModal();
+    };
+    document.querySelectorAll(".niveles__rejilla .nivel").forEach(function (t) {
+      var ver = document.createElement("p");
+      ver.className = "nivel__ver";
+      ver.textContent = "Ver detalles ›";
+      t.append(ver);
+      t.tabIndex = 0;
+      t.setAttribute("role", "button");
+      t.setAttribute("aria-label", "Ver detalles del nivel " + t.querySelector("h3").textContent);
+      t.addEventListener("click", function (e) {
+        if (e.target.closest("a, button")) return;
+        abrirNivel(t);
+      });
+      t.addEventListener("keydown", function (e) {
+        if (e.target !== t || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        abrirNivel(t);
+      });
+    });
+    document.getElementById("nivel-cerrar").addEventListener("click", function () { dialogoNivel.close(); });
+    dialogoNivel.addEventListener("click", function (e) {
+      if (e.target === dialogoNivel) dialogoNivel.close();
+      // «Quiero unirme» lleva a la sección Únete: primero se cierra la ventana
+      else if (e.target.closest('a[href^="#"]')) dialogoNivel.close();
+    });
+    dialogoNivel.addEventListener("close", function () { cajaNivel.replaceChildren(); });
+  }
+
   // ---------- Ajuste automático a secciones (como en el sitio de la iglesia) ----------
   // Pedido del usuario, 2026-12-10. Al dejar de desplazarse cerca del comienzo de una sección, la
   // página se acomoda sola para encuadrarla justo debajo del menú fijo, sin restos de la anterior.
@@ -471,6 +531,12 @@
       botones.append(inscribete);
     }
     if (botones.children.length) tarjeta.append(botones);
+    // En el carrusel la tarjeta muestra solo foto, nombre y fecha (pedido del usuario, 2026-12-14);
+    // esta línea invita a tocarla para ver todo en grande
+    var ver = document.createElement("p");
+    ver.className = "salida__ver";
+    ver.textContent = "Ver detalles ›";
+    tarjeta.append(ver);
     return articulo;
   }
 
