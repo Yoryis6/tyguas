@@ -30,7 +30,8 @@
   }
 
   function precioTexto(p) {
-    return typeof p === "number" ? formatoPesos.format(p) : "Precio por confirmar";
+    // Sin precio en el panel: se cotiza con Pablo por WhatsApp (pedido del usuario, 2026-12-14)
+    return typeof p === "number" ? formatoPesos.format(p) : "Cotiza por WhatsApp";
   }
 
   function urlFoto(ruta) {
@@ -46,7 +47,8 @@
     ];
     if (talla) lineas.push("• Talla: " + talla);
     lineas.push("• Cantidad: " + cantidad);
-    lineas.push("• Precio: " + precioTexto(p.precio) + (typeof p.precio === "number" && cantidad > 1 ? " cada uno" : ""));
+    if (typeof p.precio === "number") lineas.push("• Precio: " + precioTexto(p.precio) + (cantidad > 1 ? " cada uno" : ""));
+    else lineas.push("• Precio: quiero cotizarlo");
     if (p.disponibilidad === "encargo") lineas.push("(Sé que es por encargo.)");
     lineas.push("¿Me confirmas la disponibilidad, la forma de pago y la entrega? Gracias.");
     return "https://wa.me/" + WHATSAPP_PABLO + "?text=" + encodeURIComponent(lineas.join("\n"));

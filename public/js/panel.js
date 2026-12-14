@@ -1457,7 +1457,7 @@
   var DISPONIBILIDAD = { disponible: ["aprobado", "Disponible"], encargo: ["pendiente", "Por encargo"], agotado: ["rechazado", "Agotado"] };
   var formatoPesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
-  function precioTexto(p) { return p === null || p === undefined ? "Por confirmar" : formatoPesos.format(p); }
+  function precioTexto(p) { return p === null || p === undefined ? "Cotiza por WhatsApp" : formatoPesos.format(p); }
 
   function avisoTienda(texto, ok) {
     var aviso = $("tienda-mensaje");
