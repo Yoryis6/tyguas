@@ -16,8 +16,15 @@ const puppeteer = require("puppeteer");
 
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const maximo = Number(process.env.MAX || 0);
+// Solo se abren páginas .html del servidor local de la prueba: nunca otra dirección (evita que el
+// script sirva para visitar sitios ajenos si alguien le pasa otra cosa; Semgrep, regla SSRF).
+const PERMITIDA = /^http:\/\/(localhost|127\.0\.0\.1):8099\/[\w-]+\.html$/;
 
 (async () => {
+  // Se revisan todas las direcciones antes de abrir el navegador
+  for (const url of process.argv.slice(2)) {
+    if (!PERMITIDA.test(url)) throw new Error("Dirección no permitida: " + url);
+  }
   const navegador = await puppeteer.launch({
     executablePath: process.env.CHROME || undefined,
     args: ["--no-sandbox", "--disable-dev-shm-usage"]
@@ -29,7 +36,8 @@ const maximo = Number(process.env.MAX || 0);
       const pagina = await navegador.newPage();
       await pagina.setViewport({ width: ancho, height: ancho === 390 ? 844 : 900 });
       await pagina.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-      await pagina.goto(url, { waitUntil: "networkidle0", timeout: 60000 });
+      // La dirección ya pasó por PERMITIDA (solo localhost:8099); ver docs/mantenimiento.md, «Falsos positivos»
+      await pagina.goto(url, { waitUntil: "networkidle0", timeout: 60000 }); // nosemgrep: javascript.puppeteer.security.audit.puppeteer-goto-injection.puppeteer-goto-injection
       await new Promise((r) => setTimeout(r, 1500));
       await pagina.addScriptTag({ content: axe });
       const r = await pagina.evaluate((etiquetas) =>
