@@ -115,10 +115,10 @@ se anota aquí y se configura en el archivo indicado. **Nunca se agrega una exce
 | Herramienta | Qué marca | Por qué no es un problema | Dónde se excluye |
 |---|---|---|---|
 | Gitleaks | `sb_publishable_…` | Es la clave **pública** de Supabase, hecha para el navegador. La secreta sí se detecta | `.gitleaks.toml` |
-| | | | |
+| Semgrep | `missing-integrity` en `<link rel="canonical">` | La dirección canónica solo le dice a los buscadores cuál es la dirección oficial; el navegador no descarga nada de ella, así que no lleva `integrity` | Comentario `nosemgrep` en esa línea de cada página |
 
 ## 8. Bitácora
 
 | Fecha | Tarea | Resultado | Acción tomada |
 |---|---|---|---|
-| | | | |
+| 2026-12-20 | Primera revisión completa con el dominio `tyguas.com` (mantenimiento encendido de nuevo) | TLS A+ (solo TLS 1.2 y 1.3), DNSSEC activo, Gitleaks, Retire.js, HTML y enlaces en verde. Fallaron Semgrep (falso positivo), cabeceras, Lighthouse (buenas prácticas 0,93) y ZAP vio alertas falsas | Semgrep: `nosemgrep` en la canónica. Las otras tres: el «Bot Fight Mode» de Cloudflare inyecta un script en línea que la CSP bloquea y le muestra un desafío al revisor de GitHub (página sin nuestras cabeceras); se apaga en Cloudflare → Seguridad → Configuración. Se agregó `404.html` (antes toda dirección inventada daba la portada con código 200). Faltan los secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE` para la prueba de la base y el respaldo |
