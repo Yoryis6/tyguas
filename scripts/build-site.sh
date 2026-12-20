@@ -32,6 +32,30 @@ done
 [ -d public ] && cp -R public dist/public
 find dist -name .gitkeep -delete
 
+# Copia publicada más liviana (2026-12-20, para subir el rendimiento de Lighthouse): se quitan los
+# comentarios del HTML y del CSS solo en dist/. Los archivos fuente los conservan (cada regla de
+# CSS lleva su comentario). El CSS pasa de 22,6 a 12,2 KB comprimido y el HTML de la portada, que
+# Cloudflare entrega sin comprimir por el «no-transform» de _headers, de 29,8 a 24,6 KB.
+# Los comentarios del JavaScript no se tocan (quitarlos con una expresión regular no es seguro).
+# Se prueba cada nombre porque en Windows «python3» puede ser un acceso directo que no funciona.
+py=""
+for p in python3 python; do
+  if "$p" -c "import sys" >/dev/null 2>&1; then py="$p"; break; fi
+done
+if [ -n "$py" ]; then
+  "$py" - <<'PY'
+import pathlib, re
+for ruta in list(pathlib.Path("dist").glob("*.html")) + list(pathlib.Path("dist/public/css").glob("*.css")):
+    texto = ruta.read_text(encoding="utf-8")
+    patron = r"<!--.*?-->" if ruta.suffix == ".html" else r"/\*.*?\*/"
+    texto = re.sub(patron, "", texto, flags=re.S)
+    texto = re.sub(r"\n[ \t]*(?:\n[ \t]*)+", "\n", texto)  # líneas que quedaron vacías
+    ruta.write_bytes(texto.encode("utf-8"))  # sin cambiar los saltos de línea
+PY
+else
+  echo "Aviso: sin python3 no se quitan los comentarios de dist/ (el sitio funciona igual)."
+fi
+
 # Ningún archivo puede pasar de 25 MiB en Cloudflare Pages.
 too_big=$(find dist -type f -size +24M -print)
 if [ -n "$too_big" ]; then

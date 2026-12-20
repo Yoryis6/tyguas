@@ -806,6 +806,22 @@
     return config.supabaseUrl + "/storage/v1/object/public/medios/" + ruta;
   }
 
+  // Video que no está en la portada (el del jersey, unos 3 MB): se descarga cuando su sección
+  // está a menos de una pantalla, no al abrir la página (2026-12-20, rendimiento en celular).
+  // El de la portada se ve al abrir y se carga de una vez.
+  function cargarVideoCerca(el, video, url) {
+    if (el.closest(".portada") || !("IntersectionObserver" in window)) {
+      video.src = url;
+      return;
+    }
+    var vigia = new IntersectionObserver(function (entradas) {
+      if (!entradas.some(function (e) { return e.isIntersecting; })) return;
+      vigia.disconnect();
+      video.src = url;
+    }, { rootMargin: "100% 0px" });
+    vigia.observe(el);
+  }
+
   function ponerMedio(el, ruta, alt) {
     var url = urlMedio(ruta);
     if (!url) return;
@@ -827,7 +843,7 @@
       video.preload = "metadata";
       // Sin botones: los videos se repiten sin fin y sin sonido (portada y jersey)
       video.setAttribute("aria-hidden", "true");
-      video.src = url;
+      cargarVideoCerca(el, video, url);
       // Con «reducir movimiento» el video no arranca solo (queda la foto de fondo, si hay)
       if (!reducirMovimiento) {
         video.autoplay = true;
