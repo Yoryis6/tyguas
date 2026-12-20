@@ -8,6 +8,13 @@
 # desde el panel se guardan en su carpeta pública «medios» (2026-12-10).
 # Si se usan mapas, videos de YouTube o Strava, se suman aquí.
 
+# no-transform (2026-12-20): Cloudflare inyecta en el plan gratis un script de «detecciones de
+# JavaScript» (window.__CF$cv$params) que no se puede apagar; la CSP lo bloquea y deja errores en
+# la consola. Cloudflare no lo inserta si la respuesta lleva Cache-Control con no-transform.
+# Va en /* para cubrir todas las páginas HTML (también la 404 de direcciones inexistentes);
+# los archivos con caché propia (js, css, fuentes, imágenes y el panel) lo quitan con «! » y
+# ponen el suyo, porque dos Cache-Control se juntarían con max-age repetido.
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -15,20 +22,25 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qicekejixastaehvffev.supabase.co; font-src 'self' data:; media-src 'self' blob: https://qicekejixastaehvffev.supabase.co; connect-src 'self' https://qicekejixastaehvffev.supabase.co wss://qicekejixastaehvffev.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Archivos que no cambian de nombre: caché corta para que los cambios se vean pronto.
 /public/js/*
+  ! Cache-Control
   Cache-Control: public, max-age=3600
 
 /public/css/*
+  ! Cache-Control
   Cache-Control: public, max-age=3600
 
 # Fuentes e imágenes: caché larga.
 /public/fonts/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /public/img/*
+  ! Cache-Control
   Cache-Control: public, max-age=2592000
 
 # Páginas privadas: fuera de los buscadores y sin guardarse en el navegador (así, después de
@@ -36,8 +48,10 @@
 # En TYGUAS la única página privada es el panel de líderes (variable PAGINAS_PRIVADAS = "panel").
 /panel
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
 
 /panel.html
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
