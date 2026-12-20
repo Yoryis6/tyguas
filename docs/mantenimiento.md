@@ -7,9 +7,9 @@ GitHub Actions con `.github/workflows/mantenimiento.yml`; lo manual se anota en 
 
 | Parte | Dónde está |
 |---|---|
-| Dominio | Por definir con el usuario (sugeridos `tyguasdelparamo.com` o `.com.co`; renovación automática a cargo de Infinity Systems mientras el soporte esté activo) |
+| Dominio | `tyguas.com`, comprado en Cloudflare (2026-12-20). Dirección oficial sin www: https://tyguas.com; `www.tyguas.com` y `tyguas.pages.dev` redirigen a ella. Renovación automática a cargo de Infinity Systems mientras el soporte esté activo |
 | Código | https://github.com/Yoryis6/tyguas (público). Rama `main` = producción |
-| Publicación | Cloudflare Pages, proyecto `tyguas` (cuenta de Diomedes), con `bash scripts/build-site.sh` → carpeta `dist`. En línea desde el 2026-12-10 en https://tyguas.pages.dev |
+| Publicación | Cloudflare Pages, proyecto `tyguas` (cuenta de Diomedes), con `bash scripts/build-site.sh` → carpeta `dist`. En línea desde el 2026-12-10 en https://tyguas.pages.dev y desde el 2026-12-20 en https://tyguas.com |
 | Base de datos y cuentas | Supabase (proyecto por crear; plan gratis) |
 | Correos | Brevo, plan gratis (por conectar en la etapa del panel) |
 | Responsable | Soporte técnico: Ing. Diomedes Padilla (Infinity Systems). Contenido: Pablo A. Mariño (TYGUAS) |

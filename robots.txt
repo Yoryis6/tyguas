@@ -3,5 +3,5 @@ Allow: /
 # Páginas privadas (panel de líderes): fuera de los buscadores.
 Disallow: /panel
 
-# Por definir con el usuario: quitar el «#» y poner el dominio cuando esté registrado.
-# Sitemap: https://www.DOMINIO-POR-DEFINIR/sitemap.xml
+# Dominio oficial desde el 2026-12-20
+Sitemap: https://tyguas.com/sitemap.xml

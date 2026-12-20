@@ -1,4 +1,4 @@
-Contact: mailto:CORREO-POR-DEFINIR
+Contact: https://tyguas.com/#contacto
 Expires: 2027-12-09T00:00:00.000Z
 Preferred-Languages: es, en
-Canonical: https://www.DOMINIO-POR-DEFINIR/.well-known/security.txt
+Canonical: https://tyguas.com/.well-known/security.txt

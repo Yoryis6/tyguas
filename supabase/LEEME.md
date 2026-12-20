@@ -61,9 +61,9 @@ Se aplican una por una, en este orden, y después de cada una se corre `tests/pe
    traiga un código de activación válido, y una cuenta de Google o Microsoft sin rol no ve nada.
 2. **Authentication → Hooks → Add hook → Before User Created** → tipo **Postgres** → función
    `public.hook_antes_de_crear_usuario` → **Create**. Sin este filtro cualquiera podría crear cuentas.
-3. **Authentication → URL Configuration**: *Site URL* `https://tyguas.pages.dev`; en
-   *Redirect URLs* agrega `https://tyguas.pages.dev/panel` y `https://tyguas.pages.dev/inscripcion`
-   (cuando haya dominio propio se agregan también con ese dominio).
+3. **Authentication → URL Configuration**: *Site URL* `https://tyguas.com` (dominio oficial desde
+   el 2026-12-20); en *Redirect URLs* van `https://tyguas.com/panel` y `https://tyguas.com/inscripcion`.
+   Las de `https://tyguas.pages.dev/…` se pueden dejar mientras alguien entre por esa dirección.
 
 ## Entrar e inscribirse con Google o Microsoft
 Las claves secretas de Google y Microsoft se pegan **solo en Supabase** (nunca en el código ni en el chat).
