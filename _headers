@@ -7,6 +7,11 @@
 # img-src y media-src incluyen Supabase porque las fotos, videos y flyers que suben los líderes
 # desde el panel se guardan en su carpeta pública «medios» (2026-12-10).
 # Si se usan mapas, videos de YouTube o Strava, se suman aquí.
+# 2026-12-20: style-src sin 'unsafe-inline' (no hay estilos en línea: todo va en estilos.css; lo que el
+# JavaScript cambia con element.style sí está permitido) y COOP same-origin (los enlaces a WhatsApp,
+# Strava y aliados ya abren con noopener). Sin COEP a propósito: bloquearía las fotos y videos de
+# Supabase Storage (ver docs/mantenimiento.md, «Falsos positivos»). Permissions-Policy ya no lleva
+# interest-cohort: Chrome retiró esa función (FLoC) y lo marcaba como error en la consola.
 
 # no-transform (2026-12-20): Cloudflare inyecta en el plan gratis un script de «detecciones de
 # JavaScript» (window.__CF$cv$params) que no se puede apagar; la CSP lo bloquea y deja errores en
@@ -19,11 +24,11 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Opener-Policy: same-origin
   Cache-Control: public, max-age=0, must-revalidate, no-transform
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qicekejixastaehvffev.supabase.co; font-src 'self' data:; media-src 'self' blob: https://qicekejixastaehvffev.supabase.co; connect-src 'self' https://qicekejixastaehvffev.supabase.co wss://qicekejixastaehvffev.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://qicekejixastaehvffev.supabase.co; font-src 'self' data:; media-src 'self' blob: https://qicekejixastaehvffev.supabase.co; connect-src 'self' https://qicekejixastaehvffev.supabase.co wss://qicekejixastaehvffev.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Archivos que no cambian de nombre: caché corta para que los cambios se vean pronto.
 /public/js/*

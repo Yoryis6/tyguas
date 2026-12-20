@@ -229,6 +229,24 @@
     });
   }
 
+  // Botón «Ver detalles ›» de las tarjetas de Niveles y Agenda (2026-12-20). Se ve «Ver detalles ›»
+  // y el lector de pantalla oye «Ver detalles del nivel Básico» (o «de» + nombre de la salida):
+  // el complemento va oculto a la vista y la flecha oculta al lector, así el nombre empieza con el
+  // texto visible (WCAG 2.5.3 «Etiqueta en el nombre»).
+  function botonVerDetalles(clase, complemento) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = clase;
+    var oculto = document.createElement("span");
+    oculto.className = "oculto";
+    oculto.textContent = " " + complemento;
+    var flecha = document.createElement("span");
+    flecha.setAttribute("aria-hidden", "true");
+    flecha.textContent = " ›";
+    b.append("Ver detalles", oculto, flecha);
+    return b;
+  }
+
   // ---------- Niveles: foto grande y detalles en primer plano ----------
   // Pedido del usuario, 2026-12-14 («la misma regla que en las tarjetas de agenda»): la tarjeta
   // muestra la foto, el nombre y la frase; al tocarla (o con Enter) se abre en grande con la lista
@@ -263,22 +281,14 @@
       dialogoNivel.showModal();
     };
     document.querySelectorAll(".niveles__rejilla .nivel").forEach(function (t) {
-      var ver = document.createElement("p");
-      ver.className = "nivel__ver";
-      ver.textContent = "Ver detalles ›";
+      var ver = botonVerDetalles("nivel__ver", "del nivel " + t.querySelector("h3").textContent);
       t.append(ver);
-      t.tabIndex = 0;
-      t.setAttribute("role", "button");
-      // Sin aria-label: el nombre que lee el lector de pantalla sale del texto visible de la
-      // tarjeta (nombre, frase o fecha y «Ver detalles»). Con una etiqueta distinta al texto
-      // visible se incumplía WCAG 2.5.3 «Etiqueta en el nombre» (axe 4.14, 2026-12-20).
+      // Toda la tarjeta se puede tocar con el mouse o el dedo; con teclado y lector de pantalla
+      // se usa el botón «Ver detalles» (un <article> no puede llevar role="button": Lighthouse,
+      // aria-allowed-role, 2026-12-20)
       t.addEventListener("click", function (e) {
-        if (e.target.closest("a, button")) return;
-        abrirNivel(t);
-      });
-      t.addEventListener("keydown", function (e) {
-        if (e.target !== t || (e.key !== "Enter" && e.key !== " ")) return;
-        e.preventDefault();
+        var control = e.target.closest("a, button");
+        if (control && control !== ver) return;
         abrirNivel(t);
       });
     });
@@ -424,6 +434,9 @@
     var foto = document.createElement("img");
     foto.className = "salida__foto";
     foto.decoding = "async";
+    // Carga diferida (2026-12-20): los flyers pesan cientos de KB y la agenda no se ve al abrir
+    foto.loading = "lazy";
+    fondo.loading = "lazy";
     if (urlFlyer) {
       fondo.src = urlFlyer;
       foto.src = urlFlyer;
@@ -535,10 +548,7 @@
     if (botones.children.length) tarjeta.append(botones);
     // En el carrusel la tarjeta muestra solo foto, nombre y fecha (pedido del usuario, 2026-12-14);
     // esta línea invita a tocarla para ver todo en grande
-    var ver = document.createElement("p");
-    ver.className = "salida__ver";
-    ver.textContent = "Ver detalles ›";
-    tarjeta.append(ver);
+    tarjeta.append(botonVerDetalles("salida__ver", "de " + s.titulo));
     return articulo;
   }
 
@@ -604,18 +614,12 @@
       dialogo.showModal();
     }
     tarjetas.forEach(function (t) {
-      t.tabIndex = 0;
-      t.setAttribute("role", "button");
-      // Sin aria-label: el nombre que lee el lector de pantalla sale del texto visible de la
-      // tarjeta (nombre, frase o fecha y «Ver detalles»). Con una etiqueta distinta al texto
-      // visible se incumplía WCAG 2.5.3 «Etiqueta en el nombre» (axe 4.14, 2026-12-20).
+      // Igual que en Niveles: clic en cualquier parte de la tarjeta, y el botón «Ver detalles»
+      // para teclado y lector de pantalla
+      var ver = t.querySelector(".salida__ver");
       t.addEventListener("click", function (e) {
-        if (e.target.closest("a, button")) return;
-        abrirPrimerPlano(t);
-      });
-      t.addEventListener("keydown", function (e) {
-        if (e.target !== t || (e.key !== "Enter" && e.key !== " ")) return;
-        e.preventDefault();
+        var control = e.target.closest("a, button");
+        if (control && control !== ver) return;
         abrirPrimerPlano(t);
       });
     });
@@ -923,6 +927,7 @@
     img.src = config.supabaseUrl + "/storage/v1/object/public/medios/" + a.logo_ruta;
     img.alt = a.nombre;
     img.decoding = "async";
+    img.loading = "lazy"; // la franja está al final de la página (2026-12-20)
     caja.appendChild(img);
     li.appendChild(caja);
     if (copia) {

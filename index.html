@@ -19,11 +19,13 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/public/img/favicon-32.png">
   <link rel="apple-touch-icon" href="/public/img/icono-180.png">
   <link rel="preload" href="/public/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Conexión anticipada a Supabase (textos, fotos y salidas llegan de ahí), 2026-12-20 -->
+  <link rel="preconnect" href="https://qicekejixastaehvffev.supabase.co" crossorigin>
   <!-- Encoge la página en portátiles para que se vea como en 1080p (antes de pintar, sin defer) -->
   <script src="/public/js/ajuste-pantalla.js?v=2"></script>
-  <link rel="stylesheet" href="/public/css/estilos.css?v=45">
+  <link rel="stylesheet" href="/public/css/estilos.css?v=46">
   <script src="/public/js/config.js?v=12" defer></script>
-  <script src="/public/js/inicio.js?v=42" defer></script>
+  <script src="/public/js/inicio.js?v=43" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -75,7 +77,8 @@
         <!-- Solo el escudo (pedido del usuario, 2026-12-10); el jersey tiene su propia sección -->
         <div class="carrusel" id="carrusel">
           <figure class="carrusel__item es-activo">
-            <img src="/public/img/escudo.webp" alt="Escudo oficial de TYGUAS del Páramo Colombia: águila sobre el páramo, manubrio y bandera de Colombia" width="560" height="643">
+            <!-- srcset y fetchpriority (2026-12-20): es la imagen más grande al abrir (LCP); en celular baja la de 280 o 420 px en vez de la de 560 -->
+            <img src="/public/img/escudo.webp" srcset="/public/img/escudo-280.webp 280w, /public/img/escudo-420.webp 420w, /public/img/escudo.webp 560w" sizes="clamp(157px, 26.1vh, 296px)" fetchpriority="high" alt="Escudo oficial de TYGUAS del Páramo Colombia: águila sobre el páramo, manubrio y bandera de Colombia" width="560" height="643">
           </figure>
         </div>
         <h1 class="portada__titulo" id="portada-titulo">TYGUAS <span>del Páramo Colombia</span></h1>
@@ -148,14 +151,14 @@
             <img class="giro__vista" src="/public/img/jersey-giro-frente.webp?v=3" alt="" width="381" height="530" loading="lazy" draggable="false">
             <img class="giro__vista" src="/public/img/jersey-giro-costado-b.webp?v=3" alt="" width="381" height="530" loading="lazy" draggable="false">
           </div>
-          <button class="punto" type="button" style="--x: 53%; --y: 15%;" aria-expanded="false" aria-controls="punto-1"><span class="oculto">Letrero manuscrito del pecho</span></button>
-          <div class="punto__info" id="punto-1" role="tooltip" style="--x: 53%; --y: 15%;" hidden><strong>Letrero manuscrito:</strong> «Tyguas Colombia», tal como aparece en el jersey.</div>
-          <button class="punto" type="button" style="--x: 53%; --y: 36%;" aria-expanded="false" aria-controls="punto-2"><span class="oculto">Escudo oficial</span></button>
-          <div class="punto__info" id="punto-2" role="tooltip" style="--x: 53%; --y: 36%;" hidden><strong>Escudo oficial:</strong> el águila sobre el páramo, el manubrio y la bandera de Colombia.</div>
-          <button class="punto" type="button" style="--x: 7%; --y: 32%;" aria-expanded="false" aria-controls="punto-3"><span class="oculto">Manga izquierda</span></button>
-          <div class="punto__info punto__info--izquierda" id="punto-3" role="tooltip" style="--x: 7%; --y: 32%;" hidden><strong>Manga:</strong> montañas nevadas y los colores de nuestra bandera.</div>
-          <button class="punto" type="button" style="--x: 52%; --y: 77%;" aria-expanded="false" aria-controls="punto-4"><span class="oculto">Bolsillo trasero</span></button>
-          <div class="punto__info" id="punto-4" role="tooltip" style="--x: 52%; --y: 77%;" hidden><strong>Bolsillo:</strong> palmas de cera y un camino de montaña, paisaje colombiano.</div>
+          <button class="punto punto--1" type="button" aria-expanded="false" aria-controls="punto-1"><span class="oculto">Letrero manuscrito del pecho</span></button>
+          <div class="punto__info punto--1" id="punto-1" role="tooltip" hidden><strong>Letrero manuscrito:</strong> «Tyguas Colombia», tal como aparece en el jersey.</div>
+          <button class="punto punto--2" type="button" aria-expanded="false" aria-controls="punto-2"><span class="oculto">Escudo oficial</span></button>
+          <div class="punto__info punto--2" id="punto-2" role="tooltip" hidden><strong>Escudo oficial:</strong> el águila sobre el páramo, el manubrio y la bandera de Colombia.</div>
+          <button class="punto punto--3" type="button" aria-expanded="false" aria-controls="punto-3"><span class="oculto">Manga izquierda</span></button>
+          <div class="punto__info punto__info--izquierda punto--3" id="punto-3" role="tooltip" hidden><strong>Manga:</strong> montañas nevadas y los colores de nuestra bandera.</div>
+          <button class="punto punto--4" type="button" aria-expanded="false" aria-controls="punto-4"><span class="oculto">Bolsillo trasero</span></button>
+          <div class="punto__info punto--4" id="punto-4" role="tooltip" hidden><strong>Bolsillo:</strong> palmas de cera y un camino de montaña, paisaje colombiano.</div>
           <p class="giro__ayuda" aria-hidden="true">Arrastra para girar el jersey</p>
         </div>
         <!-- Video del jersey: lo suben los líderes en /panel → Textos y fotos («Video del jersey»,
