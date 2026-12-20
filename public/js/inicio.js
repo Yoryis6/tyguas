@@ -269,7 +269,9 @@
       t.append(ver);
       t.tabIndex = 0;
       t.setAttribute("role", "button");
-      t.setAttribute("aria-label", "Ver detalles del nivel " + t.querySelector("h3").textContent);
+      // Sin aria-label: el nombre que lee el lector de pantalla sale del texto visible de la
+      // tarjeta (nombre, frase o fecha y «Ver detalles»). Con una etiqueta distinta al texto
+      // visible se incumplía WCAG 2.5.3 «Etiqueta en el nombre» (axe 4.14, 2026-12-20).
       t.addEventListener("click", function (e) {
         if (e.target.closest("a, button")) return;
         abrirNivel(t);
@@ -604,7 +606,9 @@
     tarjetas.forEach(function (t) {
       t.tabIndex = 0;
       t.setAttribute("role", "button");
-      t.setAttribute("aria-label", "Ver en grande: " + t.querySelector("h3").textContent);
+      // Sin aria-label: el nombre que lee el lector de pantalla sale del texto visible de la
+      // tarjeta (nombre, frase o fecha y «Ver detalles»). Con una etiqueta distinta al texto
+      // visible se incumplía WCAG 2.5.3 «Etiqueta en el nombre» (axe 4.14, 2026-12-20).
       t.addEventListener("click", function (e) {
         if (e.target.closest("a, button")) return;
         abrirPrimerPlano(t);

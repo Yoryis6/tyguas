@@ -603,6 +603,9 @@ p { margin: 0 0 1em; }
 /* ---------- 10. Únete ---------- */
 .unete { padding: clamp(4rem, calc(9 * var(--vw)), 7rem) 0; background: var(--negro); color: #fff; }
 .unete .antetitulo { color: var(--dorado); }
+/* Dentro de la tarjeta clara del formulario (fondo blanco hueso) el dorado daba contraste 1,35:1
+   y no se leía (axe, 2026-12-20); el verde páramo da más de 10:1. */
+.unete .inscripcion > .antetitulo { color: var(--verde-paramo); }
 /* Texto a la izquierda y formulario a la derecha; arriba alineados porque el formulario es largo */
 .unete__rejilla { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3rem; align-items: start; }
 .unete__acciones { display: flex; flex-wrap: wrap; gap: 0.8rem; }
@@ -998,7 +1001,12 @@ p { margin: 0 0 1em; }
 .pie h2 { color: #fff; font-size: 1.35rem; font-weight: 700; margin-bottom: 1rem; }
 .pie__marca .manuscrita { color: var(--dorado); font-size: 2rem; margin-top: 0.8rem; }
 .pie__lista { list-style: none; padding: 0; margin: 0; }
-.pie__lista li { margin-bottom: 0.5rem; }
+/* Cada enlace del pie mide al menos 32 px de alto reales (WCAG 2.2, criterio 2.5.8: objetivos de
+   24 px como mínimo; antes medían 13 px y la revisión de axe los marcó, 2026-12-20). Se divide por
+   el zoom de portátiles (var(--zoom), de ajuste-pantalla.js) para que al encoger no quede más chico.
+   El espacio entre líneas lo da ese alto, por eso el li ya no lleva margen. */
+.pie__lista li { margin-bottom: 0; }
+.pie__lista a { display: inline-flex; align-items: center; min-height: calc(32px / var(--zoom, 1)); }
 /* Nombre del líder arriba y su WhatsApp debajo, para que se lea fácil en celular */
 .pie__contacto strong { display: block; color: #fff; font-weight: 600; }
 .pie a { text-decoration: none; }

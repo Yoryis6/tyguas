@@ -12,7 +12,7 @@ cero vulnerabilidades altas, nota A o A+ en cabeceras y TLS, y respaldo comproba
 
 | Revisión | Cuándo | Qué hace |
 |---|---|---|
-| Accesibilidad | Cada envío a `main` | pa11y-ci con axe (WCAG 2.2 AA) en cada página del sitio compilado |
+| Accesibilidad | Cada envío a `main` | axe-core (`scripts/accesibilidad.cjs`, WCAG 2.2 AA) en cada página del sitio compilado, en computador y celular; lo «por revisar» sale como aviso |
 | Buscadores | Cada envío a `main` | `lang="es"`, título, descripción, `viewport` y dirección canónica en cada página pública; `robots.txt` y `sitemap.xml` con la dirección oficial |
 | Pruebas de JavaScript | Cada envío a `main` | `npm test`, si `package.json` tiene ese script |
 | Dominio | Lunes | Certificado con más de 21 días, vencimiento del dominio, SPF, DMARC, CAA, DNSSEC y dirección provisional redirigida |

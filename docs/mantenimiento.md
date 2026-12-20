@@ -116,6 +116,7 @@ se anota aquí y se configura en el archivo indicado. **Nunca se agrega una exce
 |---|---|---|---|
 | Gitleaks | `sb_publishable_…` | Es la clave **pública** de Supabase, hecha para el navegador. La secreta sí se detecta | `.gitleaks.toml` |
 | Semgrep | `missing-integrity` en `<link rel="canonical">` | La dirección canónica solo le dice a los buscadores cuál es la dirección oficial; el navegador no descarga nada de ella, así que no lleva `integrity` | Comentario `nosemgrep` en esa línea de cada página |
+| pa11y-ci | 35 «errores» de contraste, subtítulos y `aria-roledescription` en la portada y la tienda | Eran resultados «por revisar» de axe (texto sobre foto o video, donde no puede medir el contraste); pa11y los convierte en error según su gravedad. axe directo da 0 violaciones | Se cambió pa11y por `scripts/accesibilidad.cjs` (axe-core, solo violaciones cuentan; más estricto: WCAG 2.2 AA completo). Lo «por revisar» se mira a mano cada trimestre |
 
 ## 8. Bitácora
 

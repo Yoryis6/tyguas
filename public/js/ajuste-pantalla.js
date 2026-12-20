@@ -12,6 +12,9 @@
  * secciones dejarían de llenar la pantalla. Por eso el CSS usa var(--vw), var(--vh) y var(--svh),
  * y aquí se ponen en píxeles ya compensados (la pantalla real dividida por el zoom).
  *
+ * También deja el zoom en var(--zoom) (2026-12-20): los objetivos táctiles que se miden en píxeles
+ * (WCAG 2.2, mínimo 24 px) lo usan para no quedar más chicos que eso al encoger la página.
+ *
  * Va en <head> sin «defer» para que corra antes de pintar la página (sin saltos).
  */
 (function () {
@@ -39,12 +42,14 @@
       raiz.style.setProperty("--vw", (ancho / zoom / 100) + "px");
       raiz.style.setProperty("--vh", (alto / zoom / 100) + "px");
       raiz.style.setProperty("--svh", (alto / zoom / 100) + "px");
+      raiz.style.setProperty("--zoom", String(zoom));
       raiz.classList.add("pantalla-ajustada");
     } else {
       raiz.style.removeProperty("zoom");
       raiz.style.removeProperty("--vw");
       raiz.style.removeProperty("--vh");
       raiz.style.removeProperty("--svh");
+      raiz.style.removeProperty("--zoom");
       raiz.classList.remove("pantalla-ajustada");
     }
     window.tyguasZoom = zoom;
