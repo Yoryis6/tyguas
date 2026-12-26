@@ -16,7 +16,6 @@ Resumen de `CLAUDE.md` para la skill `seo`. Si algo no coincide, manda `CLAUDE.m
 - Historia, misión, visión y valores solo los cambian Leonel y Pablo desde el panel.
 - Nunca datos médicos, ubicación en vivo ni direcciones de residencia; fotos de menores solo con autorización escrita.
 - No es un negocio con local: no declarar dirección ni `LocalBusiness`.
-- Solo Claude Code: no crear `AGENTS.md`, `.agents/` ni `.codex/`.
 
 ## Por dónde empezar
 - `/seo sin-javascript`: la agenda y los textos se leen de Supabase; ver qué queda en el HTML.
